@@ -13,7 +13,7 @@ export default function NotificationCenter() {
     if (!prefs.browser || permission !== 'granted' || !nudges.length) return;
     const key = `pc:notified:${today}`; let sent = []; try { sent = JSON.parse(localStorage.getItem(key)) || []; } catch { /* ignore */ }
     const next = nudges.find((item) => !sent.includes(item.id) && (item.tone === 'urgent' || item.tone === 'today')); if (!next) return;
-    const note = new Notification(`ProofCraft · ${next.title}`, { body: `${next.body}: ${next.meta}`, tag: next.id, renotify: false }); note.onclick = () => { window.focus(); window.location.hash = `#${next.to}`; };
+    const note = new Notification(`ProofCraft · ${next.title}`, { body: `${next.body}: ${next.meta}`, tag: next.id, renotify: false }); note.onclick = () => { window.focus(); window.location.assign(next.to); };
     try { localStorage.setItem(key, JSON.stringify([...sent, next.id])); } catch { /* ignore */ }
   }, [nudges, prefs.browser, permission, today]);
   useEffect(() => { panel.current?.removeAttribute('open'); }, [location.pathname]);

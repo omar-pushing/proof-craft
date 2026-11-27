@@ -1,8 +1,11 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { HashRouter } from 'react-router-dom';
+import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
+import { migrateLegacyHashRoute } from './app/legacyRoutes.js';
 import './styles/index.css';
 
-// HashRouter keeps deep links working on any static host. Swap for BrowserRouter once the host rewrites to index.html.
-createRoot(document.getElementById('root')).render(<React.StrictMode><HashRouter><App /></HashRouter></React.StrictMode>);
+// Keep previously shared /#/ links useful while all new navigation uses clean paths.
+migrateLegacyHashRoute(window);
+
+createRoot(document.getElementById('root')).render(<React.StrictMode><BrowserRouter><App /></BrowserRouter></React.StrictMode>);

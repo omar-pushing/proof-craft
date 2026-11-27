@@ -21,7 +21,7 @@ export default function WorkspaceView() {
   if (!role) return <><Empty>You are not a member of this workspace.</Empty><Button to="/app/projects/workspaces" variant="secondary">{t('Back to Workspaces')}</Button></>;
   const edit = canEdit(role), owner = role === 'owner';
   const run = (fn) => { try { fn(); } catch { toast('You do not have permission to do that.'); } };
-  const link = `${location.origin}${location.pathname}#/join/${ws.code}`;
+  const link = `${location.origin}/join/${ws.code}`;
   const when = (at) => new Date(at).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
   const nameOf = (uid) => ws.members.find((m) => m.id === uid)?.name;
   const addTask = (e) => { e.preventDefault(); const f = new FormData(e.target); run(() => collab.addTask(id, user, { title: String(f.get('title')).trim(), assignee: f.get('assignee'), due: f.get('due') })); e.target.reset(); };

@@ -27,4 +27,4 @@ export function sanitizeShare(o) {
   }
   return { ...base, cards: (Array.isArray(o.cards) ? o.cards : []).slice(0, 300).map((c) => ({ q: str(c.q, 300), a: str(c.a, 600) })) };
 }
-export const shareUrl = (token) => `${location.origin}${location.pathname}#/s/${token}`;
+export const shareUrl = (token) => `${location.origin}/s/${token}`;
