@@ -16,10 +16,10 @@ function Mini() {
 }
 
 export default function AppShell() {
-  const { t } = useT(); const user = useUser(); const location = useLocation(); const wide = location.pathname.includes('/career/cv');
+  const { t } = useT(); const user = useUser(); const location = useLocation();
   const current = NAV.flatMap((n) => n.children?.map(([id, label]) => ({ label, to: `${n.to}/${id}` })) || [{ label: n.label, to: n.to }]).find((x) => location.pathname.startsWith(x.to));
   return (
-    <div className={`container app-shell${wide ? ' wide' : ''}`}>
+    <div className="container app-shell">
       <aside className="side" aria-label={t('Workspace')}>
         <details className="tool-menu">
           <summary><span><small>{t('Current tool')}</small><b>{t(current?.label || 'Today')}</b></span><span aria-hidden="true">⌄</span></summary>
