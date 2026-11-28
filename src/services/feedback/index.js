@@ -1,5 +1,10 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { localFeedback } from './localDriver.js';
-export const feedback = localFeedback; // swap for an API driver with the same methods
+import { apiFeedback } from './apiDriver.js';
+
+export const feedback = import.meta.env.VITE_COLLAB_DRIVER === 'api' ? apiFeedback : localFeedback;
 export const useAllFeedback = () => useSyncExternalStore(feedback.subscribe, feedback.snapshot);
-export const useMyFeedback = (userId) => { const all = useAllFeedback(); return useMemo(() => all.filter((x) => x.userId === userId), [all, userId]); };
+export const useMyFeedback = (userId) => {
+  const all = useAllFeedback();
+  return useMemo(() => all.filter((x) => !x.userId || x.userId === userId), [all, userId]);
+};

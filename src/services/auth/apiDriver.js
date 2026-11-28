@@ -2,10 +2,14 @@
  * Production boundary. The backend should implement these calls with secure, same-site sessions.
  * This file deliberately fails loudly until VITE_API_URL is configured and endpoints exist.
  */
-const base = () => import.meta.env.VITE_API_URL;
+const base = () => import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL;
 async function request(path, options = {}) {
   if (!base()) throw new Error('The production authentication API is not configured.');
-  const response = await fetch(`${base()}${path}`, { credentials: 'include', headers: { 'Content-Type': 'application/json', ...options.headers }, ...options });
+  const headers = { 'Content-Type': 'application/json', ...options.headers };
+  if (options.method && options.method !== 'GET' && !headers['Idempotency-Key'] && typeof crypto !== 'undefined' && crypto.randomUUID) {
+    headers['Idempotency-Key'] = crypto.randomUUID();
+  }
+  const response = await fetch(`${base()}${path}`, { credentials: 'include', ...options, headers });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw Object.assign(new Error(data.message || 'Authentication request failed.'), { code: data.code || 'server_failure', status: response.status });
   return data;
