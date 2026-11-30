@@ -9,7 +9,6 @@ import Preview from './Preview.jsx';
 import { DesignPanel, SectionsPanel, TemplatePicker } from './Panels.jsx';
 import { MISSING_LABEL, completeness, cvPlainText, cvToHtml, fromJsonResume, newCv, toJsonResume } from '@/domain/cv.js';
 import { PAPERS } from '@/domain/cvTemplates.js';
-import { SAMPLE_CV } from './sample.js';
 import { award, useData, useUserStore } from '@/state/userData.js';
 import { addEvidenceToCv, ensureCv } from '@/state/cvActions.js';
 import { useUser } from '@/state/session.js';
@@ -40,7 +39,6 @@ export default function CvMaker() {
   const undo = () => { const prev = H.past.pop(); if (!prev) return; H.future.push(clone(cv)); H.t = 0; put(prev); };
   const redo = () => { const next = H.future.pop(); if (!next) return; H.past.push(clone(cv)); H.t = 0; put(next); };
   undoRef.current = undo; redoRef.current = redo;
-  const example = () => edit((c) => { Object.assign(c, { personal: { ...SAMPLE_CV.personal, photo: c.personal.photo }, summary: SAMPLE_CV.summary, education: clone(SAMPLE_CV.education), experience: clone(SAMPLE_CV.experience), projects: clone(SAMPLE_CV.projects), skills: clone(SAMPLE_CV.skills), languages: clone(SAMPLE_CV.languages) }); });
   const time = new Date(cv.updated || Date.now()).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
   const focusSection = (sec) => { setTab('content'); setView('edit'); setTimeout(() => { const el = document.querySelector(`[data-acc="${sec}"]`); if (!el) return; el.open = true; el.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1400); }, 80); };
   const pick = (id) => store.set({ activeCv: id });
@@ -82,7 +80,7 @@ export default function CvMaker() {
           <div className="cv-tools"><div className="row"><Button variant="secondary" size="sm" onClick={undo} disabled={!H.past.length} aria-label={t('Undo')}>↶ {t('Undo')}</Button><Button variant="secondary" size="sm" onClick={redo} disabled={!H.future.length} aria-label={t('Redo')}>↷ {t('Redo')}</Button></div><span className="saved" role="status">✓ {t('Saved')} · {time}</span></div>
           <div className="tabs" role="tablist" aria-label={t('CV Maker')}>{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={`tab${tab === k ? ' active' : ''}`} onClick={() => setTab(k)}>{t(l)}</button>)}</div>
           {tab === 'content' && <ContentEditor cv={cv} edit={edit} evidenceCount={evidence.length} onEvidence={() => { evidence.forEach((e) => addEvidenceToCv(store, e, user.name)); toast('Evidence added as projects'); }} />}
-          {tab === 'template' && <TemplatePicker cv={cv} edit={edit} onExample={example} />}{tab === 'design' && <DesignPanel cv={cv} edit={edit} />}{tab === 'sections' && <SectionsPanel cv={cv} edit={edit} />}
+          {tab === 'template' && <TemplatePicker cv={cv} edit={edit} />}{tab === 'design' && <DesignPanel cv={cv} edit={edit} />}{tab === 'sections' && <SectionsPanel cv={cv} edit={edit} />}
         </div>
         <div className="cv-side"><Preview cv={shown} onPick={focusSection} /><div className="row"><Button variant="secondary" size="sm" onClick={() => setFull(true)}>{t('Full-size preview')}</Button><small className="muted">{t('Click a section in the preview to edit it.')}</small></div></div>
       </div>

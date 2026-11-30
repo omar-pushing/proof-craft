@@ -12,6 +12,6 @@ export const admin = {
   },
   privacyRequests() { return read(PRIVACY, []); },
   updatePrivacy(id, patch, actor, reason) { const list = read(PRIVACY, []).map((item) => item.id === id ? { ...item, ...patch } : item); write(PRIVACY, list); this.record({ actor, action: 'privacy_request_updated', target: id, reason }); return list; },
-  flags() { return read(FLAGS, [{ id: 'new-study-plan', name: 'New study-plan flow', enabled: true, audience: 'All users' }, { id: 'career-evidence', name: 'Career evidence prompts', enabled: true, audience: 'English and Arabic' }, { id: 'team-reminders', name: 'Workspace reminders', enabled: false, audience: 'Internal preview' }]); },
+  flags() { return read(FLAGS, []); },
   setFlag(id, enabled, actor, reason) { const list = this.flags().map((flag) => flag.id === id ? { ...flag, enabled } : flag); write(FLAGS, list); this.record({ actor, action: enabled ? 'feature_enabled' : 'feature_disabled', target: id, reason }); return list; },
 };

@@ -102,5 +102,5 @@ A plan or deck share link is a deflate-compressed JSON snapshot inside the URL (
 - Implement `apiDriver` and a real newsletter signup (the footer form currently shows a notice).
 - Arabic copy needs a native review. Run an accessibility pass with real assistive tech.
 - PDF and DOCX import for ATS Check, and DOCX export for the CV, are not built.
-- Newsletter posts in `features/blog/posts.js` are sample editions; move them to a CMS or API.
+- Connect the newsletter service boundary to the production content API and object storage. It intentionally starts empty.
 - Switch `HashRouter` to `BrowserRouter` once the host rewrites unknown paths to `index.html`.

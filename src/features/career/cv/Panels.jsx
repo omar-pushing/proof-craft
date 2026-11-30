@@ -1,31 +1,25 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import CvDocument from './CvDocument.jsx';
-import { SAMPLE_CV } from './sample.js';
+import { memo, useState } from 'react';
 import Button from '@/components/ui/Button.jsx';
 import { ACCENTS, BULLETS, FONTS, PAPERS, SKILL_STYLES, TAGS, TEMPLATES } from '@/domain/cvTemplates.js';
 import { HEADINGS, SECTION_ORDER, defaultDesign } from '@/domain/cv.js';
 import { useT } from '@/i18n/index.js';
 
-/** Miniature of a template filled with fictional data, scaled to its box. Memoised so typing in the editor never re-renders it. */
-const Thumb = memo(function Thumb({ id, accent, font }) {
-  const box = useRef(null); const [k, setK] = useState(0.2);
-  const cv = useMemo(() => ({ ...SAMPLE_CV, template: id, design: { ...SAMPLE_CV.design, accent, font }, personal: { ...SAMPLE_CV.personal, photo: PHOTO } }), [id, accent, font]);
-  useEffect(() => { const el = box.current, ro = new ResizeObserver(() => setK(el.clientWidth / 794)); ro.observe(el); setK(el.clientWidth / 794); return () => ro.disconnect(); }, []);
-  return <span className="tpl-thumb" ref={box} aria-hidden="true"><span className="tpl-scale" style={{ transform: `scale(${k})` }}><CvDocument cv={cv} /></span></span>;
+/** Data-free template silhouette. It previews layout without inventing a person's CV. */
+const Thumb = memo(function Thumb({ id, accent }) {
+  return <span className={`tpl-thumb tpl-thumb-${id}`} style={{ '--tpl-accent': accent }} aria-hidden="true"><i className="tpl-thumb-name" /><i className="tpl-thumb-rule" /><i /><i /><i className="short" /><i /><i className="short" /></span>;
 });
-const PHOTO = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#c9cfe8"/><circle cx="50" cy="38" r="18" fill="#7a85c1"/><path d="M14 100c0-24 16-38 36-38s36 14 36 38z" fill="#7a85c1"/></svg>');
 
-export function TemplatePicker({ cv, edit, onExample }) {
+export function TemplatePicker({ cv, edit }) {
   const { t } = useT(); const [tag, setTag] = useState('all');
   const list = TEMPLATES.filter((x) => tag === 'all' || (tag === 'ats' ? x.ats : x.tags.includes(tag)));
   return (
     <div className="stack">
-      <div className="row between"><p className="help grow">{t('Single-column templates are the safest for online applications. Two-column templates look good in person but some parsers read them out of order.')}</p><Button variant="secondary" size="sm" onClick={onExample}>{t('Preview with example data')}</Button></div>
+      <p className="help">{t('Single-column templates are the safest for online applications. Two-column templates look good in person but some parsers read them out of order.')}</p>
       <div className="chips" role="group" aria-label={t('Filter templates')}>{TAGS.map(([k, l]) => <button key={k} className={`chip-toggle${tag === k ? ' on' : ''}`} aria-pressed={tag === k} onClick={() => setTag(k)}>{t(l)}</button>)}<span className="muted count">{list.length} {t('templates')}</span></div>
       <div className="tpl-grid" role="radiogroup" aria-label={t('Templates')}>
         {list.map((tp) => (
           <button key={tp.id} role="radio" aria-checked={cv.template === tp.id} className={`tpl-card${cv.template === tp.id ? ' on' : ''}`} onClick={() => edit((c) => { c.template = tp.id; })}>
-            <Thumb id={tp.id} accent={cv.design.accent} font={cv.design.font} />
+            <Thumb id={tp.id} accent={cv.design.accent} />
             <b>{t(tp.name)}</b><span className={`status ${tp.ats ? 'ok' : 'warn'}`}>{tp.ats ? t('Single column') : t('Two columns')}</span><small className="muted">{t(tp.desc)}</small>
           </button>))}
       </div>

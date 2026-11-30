@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import Button from '@/components/ui/Button.jsx';
 import ProofIcon from '@/components/system/ProofIcon.jsx';
 import SectionHeading from '@/components/system/SectionHeading.jsx';
-import { POSTS } from '@/features/blog/posts.js';
 import { useNewsletterArticles } from '@/services/articles/localStore.js';
 import ArticleCard from '@/features/blog/ArticleCard.jsx';
 import { Mocks } from './Mocks.jsx';
@@ -53,7 +52,8 @@ function Connections() { const { t } = useT(); return <section className="lp-sec
   <p className="connection-note">{t('Connections are optional and require your permission. ProofCraft never asks for your Google password.')}</p></div></section>; }
 
 function NewsletterPreview() {
-  const { t } = useT(); const custom = useNewsletterArticles(); const posts = [...custom.filter((post) => post.published), ...POSTS].slice(0, 3);
+  const { t } = useT(); const posts = useNewsletterArticles().filter((post) => post.published).slice(0, 3);
+  if (!posts.length) return null;
   return <section className="lp-reading"><div className="container"><div className="reading-head"><SectionHeading icon="study" eyebrow={t('From the newsletter')} title={t('Practical guides for college students')} body={t('One idea per article. Read them without an account.')} /><Button to="/newsletter" variant="secondary">{t('Read all articles')}</Button></div>
     <div className="article-grid">{posts.map((article) => <ArticleCard key={article.slug} article={article} />)}</div>
   </div></section>;

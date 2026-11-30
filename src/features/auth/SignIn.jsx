@@ -74,8 +74,8 @@ export default function SignIn() {
       <button type="button" className="linkish back-link" onClick={() => { setStage('method'); setChallenge(null); setErr(''); }}>{t('Change sign-in method')}</button>
       <div><p className="eyebrow">{t('Check your {method}', { method: t(challenge.channel) })}</p><h2>{t('Enter your six-digit code')}</h2><p>{t('We sent a code to {destination}. It expires in 10 minutes.', { destination: challenge.maskedDestination })}</p></div>
       <form className="form" onSubmit={verify} noValidate>
-        <label>{t('Verification code')}<input className="otp-input" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus aria-invalid={!!err} aria-describedby="otp-error otp-help" /></label>
-        {err && <p id="otp-error" className="err" role="alert">{err}</p>}<p id="otp-help" className="dev-otp"><b>{t('Preview only')}</b> · {t('Use code {code}. Production codes are delivered by the backend.', { code: challenge.previewCode })}</p>
+        <label>{t('Verification code')}<input className="otp-input" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus aria-invalid={!!err} aria-describedby={err ? 'otp-error' : undefined} /></label>
+        {err && <p id="otp-error" className="err" role="alert">{err}</p>}
         <Button type="submit" disabled={busy}>{busy ? t('Checking…') : t('Verify and continue')}</Button>
       </form>
       <div className="row between wrap"><span className="help">{seconds ? t('You can resend in {seconds}s', { seconds }) : t('Did not receive it?')}</span><button type="button" className="linkish" disabled={seconds > 0 || busy} onClick={requestCode}>{t('Resend code')}</button></div>
