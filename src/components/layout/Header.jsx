@@ -6,6 +6,7 @@ import Button from '@/components/ui/Button.jsx';
 import { useT } from '@/i18n/index.js';
 import { prefs, toggleLang, toggleTheme } from '@/state/prefs.js';
 import { signOut, useUser } from '@/state/session.js';
+import { auth } from '@/services/auth/index.js';
 import { useStore } from '@/lib/store.js';
 import NotificationCenter from '@/features/notifications/NotificationCenter.jsx';
 
@@ -30,7 +31,7 @@ export default function Header() {
   const links = user
     ? [<NavLink key="h" to="/app/home">{t('Home')}</NavLink>, <NavLink key="w" to="/app/today">{t('Today')}</NavLink>, <NavLink key="n" to="/newsletter">{t('Newsletter')}</NavLink>]
     : [<button key="a" className="navlink" onClick={() => jump('toolkit')}>{t('Toolkit')}</button>, <button key="b" className="navlink" onClick={() => jump('how')}>{t('How it works')}</button>, <NavLink key="n" to="/newsletter">{t('Newsletter')}</NavLink>];
-  const leave = () => { signOut(); nav('/'); };
+  const leave = () => { auth.signOut().catch(() => {}); signOut(); nav('/'); };
   return (
     <>
     <header className="site">

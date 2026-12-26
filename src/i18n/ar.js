@@ -375,6 +375,7 @@ export default {
   "We keep only what we need. You can export or delete your data at any time in Settings.": "نحتفظ بما نحتاجه فقط. يمكنك تصدير بياناتك أو حذفها في أي وقت من الإعدادات.",
   "You need to accept the Terms and the Privacy Policy.": "يجب أن توافق على الشروط وسياسة الخصوصية.",
   "An account already uses this email address. Sign in instead.": "يوجد حساب بهذا البريد الإلكتروني بالفعل. سجّل الدخول بدلًا من ذلك.",
+  "Please check the details you entered and try again.": "يرجى مراجعة البيانات التي أدخلتها وحاول مرة أخرى.",
   "Google sign-in is blocked in this browser or network. Use email instead.": "تسجيل Google محظور في هذا المتصفح أو الشبكة. استخدم البريد الإلكتروني بدلًا من ذلك.",
   "Google sign-in switches on when a Google client ID is configured. See the README.": "يعمل تسجيل Google عند إعداد معرّف عميل Google. راجع ملف README.",
   "On this device": "على هذا الجهاز",

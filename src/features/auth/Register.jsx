@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import Button from '@/components/ui/Button.jsx';
 import { GOALS, HEARD, STATUS, YEARS } from './options.js';
 import { APP } from '@/config/app.js';
+import { LEGAL } from '@/config/legal.js';
+import { syncBackendUser } from '@/state/session.js';
 import { useT } from '@/i18n/index.js';
 import { validEmail } from '@/lib/email.js';
 import { auth, AUTH_ERROR } from '@/services/auth/index.js';
@@ -11,7 +13,7 @@ const splitName = (name = '') => { const bits = name.trim().split(/\s+/); return
 function Radio({ name, value, onChange, options, label }) { const { t } = useT(); return <fieldset className="choice"><legend>{t(label)}</legend><div className="row wrap">{options.map(([v, l]) => <label key={v} className={`pill-radio${value === v ? ' on' : ''}`}><input type="radio" name={name} value={v} checked={value === v} onChange={() => onChange(v)} />{t(l)}</label>)}</div></fieldset>; }
 
 export default function Register({ identity, onDone, onSwitch }) {
-  const { t } = useT(); const google = identity?.profile; const googleName = splitName(google?.name);
+  const { t, lang } = useT(); const google = identity?.profile; const googleName = splitName(google?.name);
   const primary = identity?.channel; const primaryEmail = primary === 'google' || primary === 'email';
   const [step, setStep] = useState(1), [err, setErr] = useState({}), [busy, setBusy] = useState(false);
   const [a, setA] = useState({ firstName: googleName.firstName, lastName: googleName.lastName, email: primaryEmail ? identity.identifier : '' });
@@ -31,8 +33,31 @@ export default function Register({ identity, onDone, onSwitch }) {
     event.preventDefault(); const errors = {};
     if (!c.terms) errors.terms = 'You need to accept the Terms of Use.'; if (!c.privacy) errors.privacy = 'You need to confirm that you have read the Privacy Policy.'; if (answered && !c.hardship) errors.hardship = 'Tick the box to share this, or choose “Prefer not to say”.';
     setErr(errors); if (Object.keys(errors).length) return; setBusy(true);
-    try { await auth.completeRegistration({ identity, profile: { firstName: a.firstName, lastName: a.lastName, email: a.email, answers: { ...p, hardship: askHardship ? (answered ? p.hardship : '') : '' } }, consents: { marketing: c.newsletter, hardship: answered } }); onDone(); }
-    catch (error) { setErr({ top: error.code === AUTH_ERROR.DUPLICATE_IDENTIFIER ? 'An account already uses this email address. Sign in instead.' : 'We could not create your account. Try again.' }); setStep(1); } finally { setBusy(false); }
+    try {
+      const isStudent = p.isStudent === 'yes';
+      await auth.completeRegistration({
+        identity,
+        profile: {
+          firstName: a.firstName.trim(), lastName: a.lastName.trim(), email: a.email.trim(), locale: lang === 'ar' ? 'ar' : 'en',
+          isStudent,
+          university: isStudent ? p.university || null : null,
+          faculty: isStudent ? p.faculty || null : null,
+          year: isStudent ? p.year || null : null,
+          status: !isStudent ? p.status || null : null,
+          goals: p.goals,
+          referral: p.heard ? (p.heard === 'Other' ? p.heardOther || null : p.heard) : null,
+          ...(answered ? { hardship: p.hardship } : {}),
+        },
+        consents: {
+          terms: { accepted: true, version: LEGAL.termsVersion },
+          privacy: { accepted: true, version: LEGAL.privacyVersion },
+          newsletter: c.newsletter, hardship: answered,
+        },
+      });
+      try { const me = await auth.getSession(); if (me?.user) syncBackendUser(me.user); } catch { /* session cookie is set; local sync is best-effort */ }
+      onDone();
+    }
+    catch (error) { setErr({ top: error.code === AUTH_ERROR.DUPLICATE_IDENTIFIER ? 'An account already uses this email address. Sign in instead.' : error.code === AUTH_ERROR.VALIDATION_FAILED ? 'Please check the details you entered and try again.' : 'We could not create your account. Try again.' }); setStep(1); } finally { setBusy(false); }
   };
   const status = (kind) => kind === primary || (kind === 'email' && primary === 'google') ? <span className="verify-state verified">{t('Verified')}</span> : <span className="verify-state">{t('Required · verify later in Settings')}</span>;
 

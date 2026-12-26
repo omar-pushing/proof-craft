@@ -5,6 +5,7 @@ import GoogleButton from './GoogleButton.jsx';
 import Register from './Register.jsx';
 import { auth, AUTH_ERROR } from '@/services/auth/index.js';
 import { validEmail } from '@/lib/email.js';
+import { syncBackendUser } from '@/state/session.js';
 import { useT } from '@/i18n/index.js';
 
 const messages = {
@@ -33,7 +34,18 @@ export default function SignIn() {
     tick(); const timer = window.setInterval(tick, 1000); return () => window.clearInterval(timer);
   }, [challenge]);
 
+  // If the backend session cookie is already valid (e.g. new tab), sync the user and continue.
+  useEffect(() => {
+    let alive = true;
+    auth.getSession().then((me) => { if (alive && me?.user) { syncBackendUser(me.user); nav(next, { replace: true }); } }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
   const done = () => nav(next, { replace: true });
+  const finishSignedIn = async () => {
+    try { const me = await auth.getSession(); if (me?.user) syncBackendUser(me.user); } catch { /* backend cookie is set; local sync is best-effort */ }
+    done();
+  };
   const switchTab = (value) => {
     setTab(value); setStage('method'); setIdentity(null); setChallenge(null); setCode(''); setErr('');
     setSp({ ...(sp.get('next') ? { next: sp.get('next') } : {}), tab: value }, { replace: true });
@@ -44,16 +56,16 @@ export default function SignIn() {
   };
   const requestCode = async (event) => {
     event?.preventDefault(); setErr(''); setBusy(true);
-    try { const value = identifier(); const result = await auth.requestChallenge({ intent: tab === 'signin' ? 'sign-in' : 'register', channel: 'email', identifier: value }); setChallenge({ ...result, identifier: value, channel: 'email' }); setCode(''); setStage('code'); }
+    try { const value = identifier(); const result = await auth.requestChallenge({ intent: tab === 'signin' ? 'sign-in' : 'register', channel: 'email', identifier: value }); setChallenge({ ...result, identifier: value, channel: 'email', resendAfter: result.resendAt ? new Date(result.resendAt).getTime() : Date.now() + 30000 }); setCode(''); setStage('code'); }
     catch (error) { setErr(error.code ? readableError(error) : error.message); } finally { setBusy(false); }
   };
   const verify = async (event) => {
     event.preventDefault(); setErr(''); if (!/^\d{6}$/.test(code)) return setErr(t('Enter the six-digit code.'));
-    setBusy(true); try { const result = await auth.verifyChallenge({ challengeId: challenge.challengeId, code }); if (!result.registrationRequired) done(); else { setIdentity(result.identity); setStage('profile'); } }
+    setBusy(true); try { const result = await auth.verifyChallenge({ challengeId: challenge.challengeId, code }); if (!result.registrationRequired) await finishSignedIn(); else { setIdentity(result.identity); setStage('profile'); } }
     catch (error) { setErr(readableError(error)); } finally { setBusy(false); }
   };
   const onGoogle = async (credential) => {
-    setErr(''); setBusy(true); try { const result = await auth.continueWithGoogle({ credential }); if (!result.registrationRequired) done(); else { setTab('register'); setIdentity(result.identity); setStage('profile'); } }
+    setErr(''); setBusy(true); try { const result = await auth.continueWithGoogle({ credential }); if (!result.registrationRequired) await finishSignedIn(); else { setTab('register'); setIdentity(result.identity); setStage('profile'); } }
     catch (error) { setErr(readableError(error)); } finally { setBusy(false); }
   };
 
