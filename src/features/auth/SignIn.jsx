@@ -49,11 +49,11 @@ export default function SignIn() {
   };
   const verify = async (event) => {
     event.preventDefault(); setErr(''); if (!/^\d{6}$/.test(code)) return setErr(t('Enter the six-digit code.'));
-    setBusy(true); try { const result = await auth.verifyChallenge({ challengeId: challenge.challengeId, code }); if (result.status === 'signed-in') done(); else { setIdentity(result.identity); setStage('profile'); } }
+    setBusy(true); try { const result = await auth.verifyChallenge({ challengeId: challenge.challengeId, code }); if (!result.registrationRequired) done(); else { setIdentity(result.identity); setStage('profile'); } }
     catch (error) { setErr(readableError(error)); } finally { setBusy(false); }
   };
-  const onGoogle = async (profile) => {
-    setErr(''); setBusy(true); try { const result = await auth.continueWithGoogle({ profile }); if (result.status === 'signed-in') done(); else { setTab('register'); setIdentity(result.identity); setStage('profile'); } }
+  const onGoogle = async (credential) => {
+    setErr(''); setBusy(true); try { const result = await auth.continueWithGoogle({ credential }); if (!result.registrationRequired) done(); else { setTab('register'); setIdentity(result.identity); setStage('profile'); } }
     catch (error) { setErr(readableError(error)); } finally { setBusy(false); }
   };
 
@@ -63,7 +63,7 @@ export default function SignIn() {
     <header className="auth-heading"><p className="eyebrow">{t('Your ProofCraft account')}</p><h1>{tab === 'register' ? t('Create your free account') : t('Welcome back')}</h1><p>{t(tab === 'register' ? 'Start with your email address.' : 'Sign in with the email linked to your account.')}</p></header>
     <div className="seg seg-full" role="tablist" aria-label={t('Account')}>{[['register', 'Create account'], ['signin', 'Sign in']].map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? 'on' : ''} onClick={() => switchTab(key)}>{t(label)}</button>)}</div>
     {stage === 'method' ? <div className="stack auth-methods">
-      <GoogleButton onProfile={onGoogle} /><p className="or"><span>{t('or use email')}</span></p>
+      <GoogleButton onCredential={onGoogle} /><p className="or"><span>{t('or use email')}</span></p>
       <form className="form" onSubmit={requestCode} noValidate>
         <label>{t('Email address')}<input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" required aria-invalid={!!err} /></label>
         {err && <p className="err" role="alert">{err}</p>}<Button type="submit" disabled={busy}>{busy ? t('Sending code…') : t('Continue with email')}</Button>
