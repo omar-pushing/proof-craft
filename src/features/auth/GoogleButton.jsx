@@ -19,5 +19,5 @@ export default function GoogleButton({ onProfile }) {
     return () => { alive = false; };
   }, [lang]);
   if (!googleEnabled()) return (<div className="stack"><button type="button" className="btn btn-secondary gbtn" disabled><Logo /> {t('Continue with Google')}</button><p className="help">{t('Google sign-in switches on when a Google client ID is configured. See the README.')}</p></div>);
-  return (<div className="stack"><div ref={ref} className="gwrap" />{blocked && <p className="err" role="alert">{t('Google sign-in is blocked in this browser or network. Use your phone number instead.')}</p>}</div>);
+  return (<div className="stack"><div ref={ref} className="gwrap" />{blocked && <p className="err" role="alert">{t('Google sign-in is blocked in this browser or network. Use email instead.')}</p>}</div>);
 }

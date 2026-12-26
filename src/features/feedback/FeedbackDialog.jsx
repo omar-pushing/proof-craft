@@ -19,7 +19,7 @@ export default function FeedbackDialog() {
   useEffect(() => { if (open) { setType(initial); setErr(''); } }, [open, initial]);
   const send = (e) => {
     e.preventDefault(); if (message.trim().length < 5) return setErr('Please write a little more so we can act on it.');
-    feedback.submit({ type, message, rating, userId: user?.id, name: user?.name, contact: user ? (user.email || user.phone) : contact, canContact: ok, context: { path: loc.pathname, lang, theme, app: APP.version, ua: navigator.userAgent.slice(0, 90) } });
+    feedback.submit({ type, message, rating, userId: user?.id, name: user?.name, contact: user ? user.email : contact, canContact: ok, context: { path: loc.pathname, lang, theme, app: APP.version, ua: navigator.userAgent.slice(0, 90) } });
     toast('Thank you. Your feedback reached the team.'); setMessage(''); setRating(0); setOk(false); closeFeedback();
   };
   return (
@@ -28,7 +28,7 @@ export default function FeedbackDialog() {
         <fieldset className="choice"><legend>{t('What is it about?')}</legend><div className="row wrap">{TYPES.map(([k, l]) => <label key={k} className={`pill-radio${type === k ? ' on' : ''}`}><input type="radio" name="fbt" checked={type === k} onChange={() => setType(k)} />{t(l)}</label>)}</div></fieldset>
         <label>{t('Your message')}<textarea rows={5} value={message} maxLength={1500} onChange={(e) => setMessage(e.target.value)} placeholder={t(type === 'bug' ? 'What did you do, what happened, and what did you expect?' : 'Tell us in your own words.')} aria-invalid={!!err} /><span className="help">{message.length}/1500</span></label>
         <fieldset className="choice"><legend>{t('How is ProofCraft working for you? (optional)')}</legend><div className="row">{[1, 2, 3, 4, 5].map((n) => <label key={n} className={`pill-radio round${rating === n ? ' on' : ''}`}><input type="radio" name="rate" checked={rating === n} onChange={() => setRating(n)} aria-label={`${n} / 5`} />{n}</label>)}</div></fieldset>
-        {!user && <label>{t('Email or phone (optional)')}<input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={80} /></label>}
+        {!user && <label>{t('Email (optional)')}<input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={80} /></label>}
         <label className="check"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /><span>{user ? t('You may contact me about this using my account details.') : t('You may contact me about this using the details above.')}</span></label>
         {err && <p className="err" role="alert">{t(err)}</p>}
         <p className="help">{t('We attach the page you are on, your language and your browser type, nothing else.')} <Link to="/privacy" onClick={closeFeedback}>{t('Privacy Policy')}</Link></p>

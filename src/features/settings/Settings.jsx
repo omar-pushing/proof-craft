@@ -11,7 +11,7 @@ import { useUserStore } from '@/state/userData.js';
 import { deleteAccount, isAdmin, updateUser, useUser } from '@/state/session.js';
 import { useMyFeedback } from '@/services/feedback/index.js';
 import { openFeedback } from '@/state/ui.js';
-import { normalizePhone, validEmail } from '@/lib/phone.js';
+import { validEmail } from '@/lib/email.js';
 import { download } from '@/lib/download.js';
 import { toast } from '@/state/toast.js';
 import { useT } from '@/i18n/index.js';
@@ -21,17 +21,17 @@ export default function Settings() {
   const { t, lang } = useT(); const store = useUserStore(), user = useUser(), nav = useNavigate(), mine = useMyFeedback(user.id);
   const [ask, setAsk] = useState(false), [err, setErr] = useState({}); const p = user.profile || {}, c = user.consent || {};
   const saveProfile = (e) => {
-    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), er = {}; const ph = normalizePhone(f.phone);
-    if (f.name.trim().length < 2) er.name = 'Enter your name.'; if (!ph.ok) er.phone = 'That phone number does not look right.'; if (f.email && !validEmail(f.email)) er.email = 'That email does not look right.';
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), er = {};
+    if (f.name.trim().length < 2) er.name = 'Enter your name.'; if (f.email && !validEmail(f.email)) er.email = 'That email does not look right.';
     setErr(er); if (Object.keys(er).length) return;
-    updateUser(user.id, { name: f.name.trim(), phone: ph.e164, email: f.email.trim(), profile: { university: f.university, faculty: f.faculty, year: f.year, status: f.status, heard: f.heard } }); toast('Saved');
+    updateUser(user.id, { name: f.name.trim(), email: f.email.trim(), profile: { university: f.university, faculty: f.faculty, year: f.year, status: f.status, heard: f.heard } }); toast('Saved');
   };
   const exportAll = () => download('proofcraft-data.json', JSON.stringify({ account: { ...user, picture: undefined }, data: store.get() }, null, 2), 'application/json');
   return (
     <>
       <PageHead title="Settings" desc="Your profile, your consents and your data. You are in control of all three." />
       <form className="panel form" onSubmit={saveProfile} key={user.updated}><h2>{t('Profile')}</h2>
-        <div className="grid-2"><label>{t('Full name')}<input name="name" defaultValue={user.name} maxLength={60} required /><span className="err">{err.name && t(err.name)}</span></label><label>{t('Phone number')}<input name="phone" type="tel" defaultValue={user.phone} /><span className="err">{err.phone && t(err.phone)}</span></label>
+        <div className="grid-2"><label>{t('Full name')}<input name="name" defaultValue={user.name} maxLength={60} required /><span className="err">{err.name && t(err.name)}</span></label>
           <label>{t('Email')} <span className="opt">({t('optional')})</span><input name="email" type="email" defaultValue={user.email} readOnly={user.provider === 'google'} /><span className="err">{err.email && t(err.email)}</span></label>
           <label>{t('University')}<input name="university" defaultValue={p.university || ''} maxLength={80} /></label><label>{t('Faculty or major')}<input name="faculty" defaultValue={p.faculty || ''} maxLength={80} /></label>
           <label>{t('Year')}<select name="year" defaultValue={p.year || ''}><option value="">{t('Choose')}</option>{YEARS.map((y) => <option key={y} value={y}>{t(y)}</option>)}</select></label>

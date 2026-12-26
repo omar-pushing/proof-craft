@@ -5,7 +5,6 @@ Principle: ask for what the product will act on, explain why, and keep sensitive
 | Field | Required | Why we ask | Used for | Sensitivity |
 |---|---|---|---|---|
 | First and last name | yes | Teammates and the account need a name | Personal greeting, workspaces, CV default | personal |
-| Mobile phone | yes | Account identity and recovery without a password | Sign-in (SMS code in production) | personal |
 | Email | yes | Account access and important service messages | Notices, recovery | personal |
 | Are you a student? | yes | Decides which tools and suggestions come first | Onboarding, which fields to show | low |
 | University, faculty, year | no | Course and exam suggestions, community stats | Personalisation, aggregate reporting | low |

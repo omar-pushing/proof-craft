@@ -22,18 +22,16 @@ export const adminRole = (u) => (isAdmin(u) ? (u.adminRole || 'owner') : null);
 export const listUsers = () => readUsers();
 export const loginUser = (id) => { const user = readUsers().find((u) => u.id === id); if (user) login(id); return user || null; };
 
-/** @returns {{user?:object,error?:'phone-exists'|'email-exists'}} */
-export function signUp({ firstName = '', lastName = '', name = '', phone, email = '', provider = 'phone', sub = '', picture = '', profile = {}, consent = {}, verification = {} }) {
+/** @returns {{user?:object,error?:'email-exists'}} */
+export function signUp({ firstName = '', lastName = '', name = '', email = '', provider = 'email', sub = '', picture = '', profile = {}, consent = {}, verification = {} }) {
   const users = readUsers();
-  if (users.some((u) => u.phone && u.phone === phone)) return { error: 'phone-exists' };
   if (email && users.some((u) => u.email && u.email.toLowerCase() === email.toLowerCase())) return { error: 'email-exists' };
   const fullName = `${firstName} ${lastName}`.trim() || name.trim();
-  const user = { id: uid(), firstName: firstName.trim().slice(0, 40), lastName: lastName.trim().slice(0, 40), name: fullName.slice(0, 80), phone, email: email.trim(), provider, sub, picture, created: Date.now(), admin: false, adminRole: null, status: 'active', profile,
-    verification: { email: false, phone: false, ...verification },
+  const user = { id: uid(), firstName: firstName.trim().slice(0, 40), lastName: lastName.trim().slice(0, 40), name: fullName.slice(0, 80), email: email.trim(), provider, sub, picture, created: Date.now(), admin: false, adminRole: null, status: 'active', profile,
+    verification: { email: false, ...verification },
     consent: { termsVersion: LEGAL.termsVersion, privacyVersion: LEGAL.privacyVersion, at: Date.now(), marketing: false, hardship: false, ...consent } };
   save([...users, user]); login(user.id); return { user };
 }
-export function signInPhone(phone) { const u = readUsers().find((x) => x.phone === phone); if (u) login(u.id); return u || null; }
 export function signInEmail(email) { const value = String(email || '').toLowerCase(); const u = readUsers().find((x) => x.email && x.email.toLowerCase() === value); if (u) login(u.id); return u || null; }
 export function signInGoogle({ sub, email }) { const u = readUsers().find((x) => (x.sub && x.sub === sub) || (email && x.email && x.email.toLowerCase() === email.toLowerCase())); if (u) login(u.id); return u || null; }
 export function signInExisting(id) { if (readUsers().some((u) => u.id === id)) login(id); }

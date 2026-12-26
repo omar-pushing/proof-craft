@@ -4,7 +4,7 @@ import Button from '@/components/ui/Button.jsx';
 import { GOALS, HEARD, STATUS, YEARS } from './options.js';
 import { APP } from '@/config/app.js';
 import { useT } from '@/i18n/index.js';
-import { COUNTRY_CODES, normalizePhone, validEmail } from '@/lib/phone.js';
+import { validEmail } from '@/lib/email.js';
 import { auth, AUTH_ERROR } from '@/services/auth/index.js';
 
 const splitName = (name = '') => { const bits = name.trim().split(/\s+/); return { firstName: bits.shift() || '', lastName: bits.join(' ') }; };
@@ -14,16 +14,15 @@ export default function Register({ identity, onDone, onSwitch }) {
   const { t } = useT(); const google = identity?.profile; const googleName = splitName(google?.name);
   const primary = identity?.channel; const primaryEmail = primary === 'google' || primary === 'email';
   const [step, setStep] = useState(1), [err, setErr] = useState({}), [busy, setBusy] = useState(false);
-  const [a, setA] = useState({ firstName: googleName.firstName, lastName: googleName.lastName, country: '+20', phone: primary === 'phone' ? identity.identifier : '', email: primaryEmail ? identity.identifier : '' });
+  const [a, setA] = useState({ firstName: googleName.firstName, lastName: googleName.lastName, email: primaryEmail ? identity.identifier : '' });
   const [p, setP] = useState({ isStudent: '', university: '', faculty: '', year: '', status: '', hardship: '', goals: [], heard: '', heardOther: '' });
   const [c, setC] = useState({ terms: false, privacy: false, newsletter: false, hardship: false });
   const sa = (key) => (event) => setA({ ...a, [key]: event.target.value }); const sp = (key, value) => setP((current) => ({ ...current, [key]: value }));
   const next1 = (event) => {
-    event.preventDefault(); const errors = {}; const normalized = primary === 'phone' ? { ok: true, e164: identity.identifier } : normalizePhone(a.phone, a.country);
+    event.preventDefault(); const errors = {};
     if (!a.firstName.trim()) errors.firstName = 'Enter your first name.'; if (!a.lastName.trim()) errors.lastName = 'Enter your last name.';
-    if (!normalized.ok) errors.phone = 'That phone number does not look right.';
     if (!a.email.trim()) errors.email = 'Enter your email address.'; else if (!validEmail(a.email)) errors.email = 'That email does not look right.';
-    setErr(errors); if (!Object.keys(errors).length) { setA({ ...a, phone: normalized.e164 }); setStep(2); }
+    setErr(errors); if (!Object.keys(errors).length) setStep(2);
   };
   const toggleGoal = (goal) => sp('goals', p.goals.includes(goal) ? p.goals.filter((x) => x !== goal) : p.goals.length < 2 ? [...p.goals, goal] : p.goals);
   const askHardship = APP.collectHardship && p.isStudent === 'yes'; const answered = askHardship && p.hardship !== '' && p.hardship !== 'skip';
@@ -32,8 +31,8 @@ export default function Register({ identity, onDone, onSwitch }) {
     event.preventDefault(); const errors = {};
     if (!c.terms) errors.terms = 'You need to accept the Terms of Use.'; if (!c.privacy) errors.privacy = 'You need to confirm that you have read the Privacy Policy.'; if (answered && !c.hardship) errors.hardship = 'Tick the box to share this, or choose “Prefer not to say”.';
     setErr(errors); if (Object.keys(errors).length) return; setBusy(true);
-    try { await auth.completeRegistration({ identity, profile: { firstName: a.firstName, lastName: a.lastName, email: a.email, phone: a.phone, answers: { ...p, hardship: askHardship ? (answered ? p.hardship : '') : '' } }, consents: { marketing: c.newsletter, hardship: answered } }); onDone(); }
-    catch (error) { setErr({ top: error.code === AUTH_ERROR.DUPLICATE_IDENTIFIER ? 'An account already uses this email or phone number. Sign in instead.' : 'We could not create your account. Try again.' }); setStep(1); } finally { setBusy(false); }
+    try { await auth.completeRegistration({ identity, profile: { firstName: a.firstName, lastName: a.lastName, email: a.email, answers: { ...p, hardship: askHardship ? (answered ? p.hardship : '') : '' } }, consents: { marketing: c.newsletter, hardship: answered } }); onDone(); }
+    catch (error) { setErr({ top: error.code === AUTH_ERROR.DUPLICATE_IDENTIFIER ? 'An account already uses this email address. Sign in instead.' : 'We could not create your account. Try again.' }); setStep(1); } finally { setBusy(false); }
   };
   const status = (kind) => kind === primary || (kind === 'email' && primary === 'google') ? <span className="verify-state verified">{t('Verified')}</span> : <span className="verify-state">{t('Required · verify later in Settings')}</span>;
 
@@ -43,8 +42,7 @@ export default function Register({ identity, onDone, onSwitch }) {
     {err.top && <p className="notice bad" role="alert">{t(err.top)} <button className="linkish" type="button" onClick={onSwitch}>{t('Sign in')}</button></p>}
     {step === 1 && <form className="form" onSubmit={next1} noValidate>
       <div className="grid-2 name-fields"><label>{t('First name')}<input value={a.firstName} onChange={sa('firstName')} autoComplete="given-name" required maxLength={40} aria-invalid={!!err.firstName} /><span className="err">{err.firstName && t(err.firstName)}</span></label><label>{t('Last name')}<input value={a.lastName} onChange={sa('lastName')} autoComplete="family-name" required maxLength={40} aria-invalid={!!err.lastName} /><span className="err">{err.lastName && t(err.lastName)}</span></label></div>
-      <label><span className="label-row">{t('Email address')}{status('email')}</span><input value={a.email} onChange={sa('email')} type="email" autoComplete="email" readOnly={primaryEmail} required aria-invalid={!!err.email} /><span className={err.email ? 'err' : 'help'}>{err.email ? t(err.email) : !primaryEmail && t('You can verify this email later from Settings before using it to sign in.')}</span></label>
-      <label><span className="label-row">{t('Phone number')}{status('phone')}</span><span className="phone-field"><select value={a.country} onChange={sa('country')} disabled={primary === 'phone'} aria-label={t('Country calling code')}>{COUNTRY_CODES.map(([iso, name, dial]) => <option key={iso} value={dial}>{name} ({dial})</option>)}</select><input value={a.phone} onChange={sa('phone')} type="tel" inputMode="tel" autoComplete="tel-national" aria-label={t('Phone number')} readOnly={primary === 'phone'} required aria-invalid={!!err.phone} /></span><span className={err.phone ? 'err' : 'help'}>{err.phone ? t(err.phone) : primary !== 'phone' && t('You can verify this phone later from Settings before using it to sign in.')}</span></label>
+      <label><span className="label-row">{t('Email address')}{status('email')}</span><input value={a.email} onChange={sa('email')} type="email" autoComplete="email" readOnly={primaryEmail} required aria-invalid={!!err.email} /><span className={err.email ? 'err' : 'help'}>{err.email ? t(err.email) : ''}</span></label>
       <Button type="submit">{t('Continue')}</Button><p className="help">{t('Already have an account?')} <button className="linkish" type="button" onClick={onSwitch}>{t('Sign in')}</button></p>
     </form>}
     {step === 2 && <form className="form" onSubmit={next2} noValidate>

@@ -4,16 +4,16 @@ import Button from '@/components/ui/Button.jsx';
 import GoogleButton from './GoogleButton.jsx';
 import Register from './Register.jsx';
 import { auth, AUTH_ERROR } from '@/services/auth/index.js';
-import { COUNTRY_CODES, normalizePhone, validEmail } from '@/lib/phone.js';
+import { validEmail } from '@/lib/email.js';
 import { useT } from '@/i18n/index.js';
 
 const messages = {
   [AUTH_ERROR.INVALID_CODE]: 'That code is not correct. Check it and try again.',
   [AUTH_ERROR.EXPIRED_CODE]: 'That code has expired. Request a new one.',
   [AUTH_ERROR.RATE_LIMITED]: 'Please wait before requesting another code.',
-  [AUTH_ERROR.ACCOUNT_NOT_FOUND]: 'We could not find an account with that email or phone number.',
-  [AUTH_ERROR.UNVERIFIED_IDENTIFIER]: 'This email or phone number has not been verified yet. Sign in with your verified method.',
-  [AUTH_ERROR.GOOGLE_BLOCKED]: 'Google sign-in could not be completed. Try email or phone instead.',
+  [AUTH_ERROR.ACCOUNT_NOT_FOUND]: 'We could not find an account with that email address.',
+  [AUTH_ERROR.UNVERIFIED_IDENTIFIER]: 'This email address has not been verified yet. Sign in with your verified method.',
+  [AUTH_ERROR.GOOGLE_BLOCKED]: 'Google sign-in could not be completed. Try email instead.',
   [AUTH_ERROR.OFFLINE]: 'You appear to be offline. Reconnect and try again.',
   [AUTH_ERROR.SERVER_FAILURE]: 'Something went wrong on our side. Try again shortly.',
 };
@@ -22,8 +22,8 @@ export default function SignIn() {
   const { t } = useT(); const nav = useNavigate(); const [sp, setSp] = useSearchParams();
   const next = sp.get('next') || '/app/today';
   const [tab, setTab] = useState(sp.get('tab') === 'signin' ? 'signin' : 'register');
-  const [method, setMethod] = useState('email'), [stage, setStage] = useState('method');
-  const [email, setEmail] = useState(''), [phone, setPhone] = useState(''), [country, setCountry] = useState('+20');
+  const [stage, setStage] = useState('method');
+  const [email, setEmail] = useState('');
   const [challenge, setChallenge] = useState(null), [code, setCode] = useState(''), [identity, setIdentity] = useState(null);
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false), [seconds, setSeconds] = useState(0);
 
@@ -40,12 +40,11 @@ export default function SignIn() {
   };
   const readableError = (error) => t(messages[error?.code] || 'We could not complete that request. Try again.');
   const identifier = () => {
-    if (method === 'email') { const value = email.trim().toLowerCase(); if (!validEmail(value)) throw new Error(t('Enter a valid email address.')); return value; }
-    const value = normalizePhone(phone, country); if (!value.ok) throw new Error(t('That phone number does not look right.')); return value.e164;
+    const value = email.trim().toLowerCase(); if (!validEmail(value)) throw new Error(t('Enter a valid email address.')); return value;
   };
   const requestCode = async (event) => {
     event?.preventDefault(); setErr(''); setBusy(true);
-    try { const value = identifier(); const result = await auth.requestChallenge({ intent: tab === 'signin' ? 'sign-in' : 'register', channel: method, identifier: value }); setChallenge({ ...result, identifier: value, channel: method }); setCode(''); setStage('code'); }
+    try { const value = identifier(); const result = await auth.requestChallenge({ intent: tab === 'signin' ? 'sign-in' : 'register', channel: 'email', identifier: value }); setChallenge({ ...result, identifier: value, channel: 'email' }); setCode(''); setStage('code'); }
     catch (error) { setErr(error.code ? readableError(error) : error.message); } finally { setBusy(false); }
   };
   const verify = async (event) => {
@@ -61,14 +60,13 @@ export default function SignIn() {
   if (stage === 'profile') return <section className="container auth"><div className="auth-card panel"><Register identity={identity} onDone={done} onSwitch={() => switchTab('signin')} /></div></section>;
 
   return <section className="container auth"><div className="auth-card panel">
-    <header className="auth-heading"><p className="eyebrow">{t('Your ProofCraft account')}</p><h1>{tab === 'register' ? t('Create your free account') : t('Welcome back')}</h1><p>{t(tab === 'register' ? 'Start with the method you want to verify today.' : 'Choose any verified method linked to your account.')}</p></header>
+    <header className="auth-heading"><p className="eyebrow">{t('Your ProofCraft account')}</p><h1>{tab === 'register' ? t('Create your free account') : t('Welcome back')}</h1><p>{t(tab === 'register' ? 'Start with your email address.' : 'Sign in with the email linked to your account.')}</p></header>
     <div className="seg seg-full" role="tablist" aria-label={t('Account')}>{[['register', 'Create account'], ['signin', 'Sign in']].map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? 'on' : ''} onClick={() => switchTab(key)}>{t(label)}</button>)}</div>
     {stage === 'method' ? <div className="stack auth-methods">
-      <GoogleButton onProfile={onGoogle} /><p className="or"><span>{t('or use email or phone')}</span></p>
-      <div className="seg seg-full" role="tablist" aria-label={t('Sign-in method')}>{[['email', 'Email'], ['phone', 'Phone']].map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={method === key} className={method === key ? 'on' : ''} onClick={() => { setMethod(key); setErr(''); }}>{t(label)}</button>)}</div>
+      <GoogleButton onProfile={onGoogle} /><p className="or"><span>{t('or use email')}</span></p>
       <form className="form" onSubmit={requestCode} noValidate>
-        {method === 'email' ? <label>{t('Email address')}<input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" required aria-invalid={!!err} /></label> : <label>{t('Phone number')}<span className="phone-field"><select value={country} onChange={(e) => setCountry(e.target.value)} aria-label={t('Country calling code')}>{COUNTRY_CODES.map(([iso, name, dial]) => <option key={iso} value={dial}>{name} ({dial})</option>)}</select><input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="tel-national" aria-label={t('Phone number')} placeholder={country === '+20' ? '010 1234 5678' : t('Phone number')} required aria-invalid={!!err} /></span></label>}
-        {err && <p className="err" role="alert">{err}</p>}<Button type="submit" disabled={busy}>{busy ? t('Sending code…') : t('Continue with {method}', { method: t(method === 'email' ? 'email' : 'phone') })}</Button>
+        <label>{t('Email address')}<input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" required aria-invalid={!!err} /></label>
+        {err && <p className="err" role="alert">{err}</p>}<Button type="submit" disabled={busy}>{busy ? t('Sending code…') : t('Continue with email')}</Button>
       </form>
     </div> : <div className="stack otp-card">
       <button type="button" className="linkish back-link" onClick={() => { setStage('method'); setChallenge(null); setErr(''); }}>{t('Change sign-in method')}</button>
