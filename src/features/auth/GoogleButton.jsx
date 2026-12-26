@@ -10,14 +10,23 @@ const Logo = () => (<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden=
 export default function GoogleButton({ onCredential }) {
   const { t, lang } = useT(); const ref = useRef(null), cb = useRef(onCredential); cb.current = onCredential; const [blocked, setBlocked] = useState(false);
   useEffect(() => {
-    if (!googleEnabled()) return; let alive = true;
+    if (!googleEnabled()) return; let alive = true; let resizeTimer; let cleanupResize = () => {};
+    const render = (g) => {
+      if (!alive || !ref.current) return;
+      ref.current.innerHTML = '';
+      const width = Math.max(200, Math.min(400, Math.floor(ref.current.clientWidth || 320)));
+      g.accounts.id.renderButton(ref.current, { theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', width, locale: lang });
+    };
     loadGoogle().then((g) => {
       if (!alive || !ref.current) return;
       g.accounts.id.initialize({ client_id: APP.googleClientId, callback: (r) => { const info = decodeCredential(r.credential); info ? cb.current(r.credential) : toast('Google sign-in could not be verified.'); } });
-      g.accounts.id.renderButton(ref.current, { theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', width: 320, locale: lang });
+      render(g);
+      const onResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => render(g), 150); };
+      window.addEventListener('resize', onResize);
+      cleanupResize = () => window.removeEventListener('resize', onResize);
     }).catch(() => alive && setBlocked(true));
-    return () => { alive = false; };
+    return () => { alive = false; clearTimeout(resizeTimer); cleanupResize(); };
   }, [lang]);
   if (!googleEnabled()) return (<div className="stack"><button type="button" className="btn btn-secondary gbtn" disabled><Logo /> {t('Continue with Google')}</button><p className="help">{t('Google sign-in switches on when a Google client ID is configured. See the README.')}</p></div>);
-  return (<div className="stack"><div ref={ref} className="gwrap" />{blocked && <p className="err" role="alert">{t('Google sign-in is blocked in this browser or network. Use email instead.')}</p>}</div>);
+  return (<div className="stack"><div ref={ref} className="gwrap" style={{ colorScheme: 'light' }} />{blocked && <p className="err" role="alert">{t('Google sign-in is blocked in this browser or network. Use email instead.')}</p>}</div>);
 }
