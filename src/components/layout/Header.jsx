@@ -31,7 +31,7 @@ export default function Header() {
   const links = user
     ? [<NavLink key="h" to="/app/home">{t('Home')}</NavLink>, <NavLink key="w" to="/app/today">{t('Today')}</NavLink>, <NavLink key="n" to="/newsletter">{t('Newsletter')}</NavLink>]
     : [<button key="a" className="navlink" onClick={() => jump('toolkit')}>{t('Toolkit')}</button>, <button key="b" className="navlink" onClick={() => jump('how')}>{t('How it works')}</button>, <NavLink key="n" to="/newsletter">{t('Newsletter')}</NavLink>];
-  const leave = () => { auth.signOut().catch(() => {}); signOut(); nav('/'); };
+  const leave = async () => { try { await auth.signOut(); } catch { /* clear local state even if the backend call fails */ } signOut(); nav('/'); };
   return (
     <>
     <header className="site">

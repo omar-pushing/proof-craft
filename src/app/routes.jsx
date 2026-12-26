@@ -34,8 +34,8 @@ const Interview = page(() => import('@/features/career/InterviewPrep.jsx'));
 const Settings = page(() => import('@/features/settings/Settings.jsx'));
 
 function RequireAuth({ children }) {
-  const uid = useSession((s) => s.uid); const { pathname } = useLocation();
-  return uid ? children : <Navigate to={`/sign-in?tab=signin&next=${encodeURIComponent(pathname)}`} replace />;
+  const uid = useSession((s) => s.uid); const backend = useSession((s) => s.backend); const { pathname } = useLocation();
+  return uid && backend ? children : <Navigate to={`/sign-in?tab=signin&next=${encodeURIComponent(pathname)}`} replace />;
 }
 
 export default function AppRoutes() {

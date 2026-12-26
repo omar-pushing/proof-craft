@@ -14,7 +14,7 @@ export default function GoogleButton({ onCredential }) {
     const render = (g) => {
       if (!alive || !ref.current) return;
       ref.current.innerHTML = '';
-      const width = Math.max(200, Math.min(400, Math.floor(ref.current.clientWidth || 320)));
+      const width = Math.max(200, Math.floor(ref.current.clientWidth || 320));
       g.accounts.id.renderButton(ref.current, { theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', width, locale: lang });
     };
     loadGoogle().then((g) => {
