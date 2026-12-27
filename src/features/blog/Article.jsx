@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import Button, { Arrow } from '@/components/ui/Button.jsx';
 import { useT } from '@/i18n/index.js';
-import { useNewsletterArticles } from '@/services/articles/localStore.js';
+import { useNewsletterArticles } from '@/services/articles/apiStore.js';
 
 export default function Article() {
   const { slug } = useParams(); const { t } = useT(); const posts = useNewsletterArticles().filter((post) => post.published); const i = posts.findIndex((p) => p.slug === slug); const p = posts[i];

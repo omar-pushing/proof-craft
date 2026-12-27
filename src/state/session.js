@@ -33,6 +33,7 @@ export function syncBackendUser(backendUser, permissions) {
     name: backendUser.name || `${backendUser.firstName || ''} ${backendUser.lastName || ''}`.trim() || existing?.name || '',
     email: backendUser.email || existing?.email || '',
     provider: backendUser.provider || existing?.provider || 'email',
+    backend: true,
     picture: backendUser.picture || existing?.picture || '',
     sub: backendUser.sub || existing?.sub || '',
     admin: permissions ? !!permissions.isAdmin : backendUser.adminRole ? true : existing?.admin || false,

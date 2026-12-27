@@ -8,7 +8,22 @@ import { useT } from '@/i18n/index.js';
 
 export default function NotificationCenter() {
   const { t } = useT(); const store = useUserStore(); const location = useLocation(); const panel = useRef(null); const tasks = useData((s) => s.tasks), plans = useData((s) => s.plans), cards = useData((s) => s.cards), tracker = useData((s) => s.tracker); const prefs = useData((s) => s.notificationPrefs || { leadDays: 2, browser: false }); const seen = useData((s) => s.nudgeSeen || {}); const [permission, setPermission] = useState(() => typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
-  const today = todayISO(); const nudges = useMemo(() => buildNudges({ tasks, plans, cards, tracker }, today, prefs.leadDays), [tasks, plans, cards, tracker, today, prefs.leadDays]); const unread = nudges.filter((item) => !seen[item.id]).length;
+  const today = todayISO(); const nudges = useMemo(() => buildNudges({ tasks, plans, cards, tracker }, today, prefs.leadDays), [tasks, plans, cards, tracker, today, prefs.leadDays]);
+  const [serverNudges, setServerNudges] = useState([]);
+  useEffect(() => {
+    const api = import.meta.env.VITE_API_URL || '';
+    if (!api) return;
+    fetch(`${api}/notifications/nudges`, { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : { items: [] }))
+      .then((data) => setServerNudges((data.items || []).map((row) => ({
+        id: row.nudge_key, server: true, key: row.nudge_key,
+        tone: row.state === 'exam_soon' ? 'soon' : 'today',
+        title: row.title, body: row.title, meta: row.due_at ? String(row.due_at).slice(0, 10) : '', to: row.route || '/app/today', seenAt: row.seen_at,
+      }))))
+      .catch(() => {});
+  }, []);
+  const mergedNudges = [...nudges, ...serverNudges.filter((s) => !nudges.some((n) => n.id === s.id))];
+  const unread = mergedNudges.filter((item) => !seen[item.id] && !item.seenAt).length;
   useEffect(() => {
     if (!prefs.browser || permission !== 'granted' || !nudges.length) return;
     const key = `pc:notified:${today}`; let sent = []; try { sent = JSON.parse(localStorage.getItem(key)) || []; } catch { /* ignore */ }
@@ -39,9 +54,13 @@ export default function NotificationCenter() {
       });
     } catch { /* in-page reminders still work without a push subscription */ }
   };
-  const markAll = () => store.set({ nudgeSeen: { ...seen, ...Object.fromEntries(nudges.map((item) => [item.id, true])) } });
+  const markAll = () => {
+    store.set({ nudgeSeen: { ...seen, ...Object.fromEntries(mergedNudges.map((item) => [item.id, true])) } });
+    const api = import.meta.env.VITE_API_URL || '';
+    if (api) for (const item of mergedNudges.filter((x) => x.server && !x.seenAt)) fetch(`${api}/notifications/nudges/${encodeURIComponent(item.key)}/seen`, { method: 'POST', credentials: 'include' }).catch(() => {});
+  };
   return <details ref={panel} className="notification-center"><summary aria-label={t('Notifications')}><ProofIcon name="notification" size="sm" tone={unread ? 'yellow' : 'ink'} />{unread > 0 && <span>{unread}</span>}</summary><div className="notification-pop"><header><div><span className="ds-kicker">{t('Your next moves')}</span><h2>{t('Notifications')}</h2></div>{unread > 0 && <button onClick={markAll}>{t('Mark all read')}</button>}</header>
-    {nudges.length ? <ul>{nudges.map((item) => <li key={item.id} className={`nudge-${item.tone}${seen[item.id] ? ' read' : ''}`}><Link to={item.to} onClick={() => store.set({ nudgeSeen: { ...seen, [item.id]: true } })}><span /><div><small>{t(item.title)}</small><b>{item.body}</b><em>{t(item.meta)}</em></div></Link></li>)}</ul> : <div className="notification-empty"><ProofIcon name="notification" tone="green" /><b>{t('Nothing needs attention right now')}</b><p>{t('ProofCraft will surface approaching tasks, exams, reviews and follow-ups here.')}</p></div>}
+    {mergedNudges.length ? <ul>{mergedNudges.map((item) => <li key={item.id} className={`nudge-${item.tone}${seen[item.id] || item.seenAt ? ' read' : ''}`}><Link to={item.to} onClick={() => { store.set({ nudgeSeen: { ...seen, [item.id]: true } }); const api = import.meta.env.VITE_API_URL || ''; if (api && item.server) fetch(`${api}/notifications/nudges/${encodeURIComponent(item.key)}/seen`, { method: 'POST', credentials: 'include' }).catch(() => {}); }}><span /><div><small>{t(item.title)}</small><b>{item.body}</b><em>{t(item.meta)}</em></div></Link></li>)}</ul> : <div className="notification-empty"><ProofIcon name="notification" tone="green" /><b>{t('Nothing needs attention right now')}</b><p>{t('ProofCraft will surface approaching tasks, exams, reviews and follow-ups here.')}</p></div>}
     <footer>{permission !== 'granted' ? <button onClick={enable} disabled={permission === 'denied' || permission === 'unsupported'}>{t(permission === 'denied' ? 'Device notifications are blocked in your browser' : permission === 'unsupported' ? 'Device notifications are not supported here' : 'Enable free device reminders')}</button> : <span>{t('Device reminders are on')}</span>}<Link to="/app/integrations">{t('Reminder settings')}</Link></footer>
   </div></details>;
 }

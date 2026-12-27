@@ -44,7 +44,10 @@ export const apiFeedback = {
   },
   async listAll() {
     const { items } = await request('/admin/feedback');
-    return (items || []).map(mapRow);
+    const mapped = (items || []).map(mapRow);
+    cache = mapped;
+    subs.forEach((f) => f());
+    return mapped;
   },
   async update(id, patch) {
     const updated = await request(`/admin/feedback/${id}`, {

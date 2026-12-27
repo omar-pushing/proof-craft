@@ -54,7 +54,7 @@ export default function Register({ identity, onDone, onSwitch }) {
           newsletter: c.newsletter, hardship: answered,
         },
       });
-      try { const me = await auth.getSession(); if (me?.user) syncBackendUser(me.user, me.permissions); } catch { /* session cookie is set; local sync is best-effort */ }
+      try { const me = await auth.getSession(); if (me?.user) { syncBackendUser(me.user, me.permissions); import('@/services/sync/dataSync.js').then((m) => m.pullAndMergeUserData()).catch(() => {}); } } catch { /* session cookie is set; local sync is best-effort */ }
       onDone();
     }
     catch (error) { setErr({ top: error.code === AUTH_ERROR.DUPLICATE_IDENTIFIER ? 'An account already uses this email address. Sign in instead.' : error.code === AUTH_ERROR.VALIDATION_FAILED ? 'Please check the details you entered and try again.' : 'We could not create your account. Try again.' }); setStep(1); } finally { setBusy(false); }

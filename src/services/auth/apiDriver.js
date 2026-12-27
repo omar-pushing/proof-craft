@@ -25,4 +25,12 @@ export const apiAuthDriver = {
   verifySecondaryIdentifier: (body) => request('/auth/identifiers/verify', { method: 'POST', body: JSON.stringify(body) }),
   requestDeletion: () => request('/privacy/deletions', { method: 'POST' }),
   updateProfile: (body) => request('/me', { method: 'PATCH', body: JSON.stringify(body) }),
+  getUserData: () => request('/me/data'),
+  updateUserData: (body) => request('/me/data', { method: 'PUT', body: JSON.stringify(body) }),
+  requestExport: () => request('/privacy/exports', { method: 'POST' }),
+  async downloadExport(id) {
+    const res = await fetch(`${base()}/privacy/exports/${id}/download`, { credentials: 'include' });
+    if (!res.ok) throw Object.assign(new Error('Export download failed.'), { code: 'server_failure', status: res.status });
+    return res.blob();
+  },
 };

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useT } from '@/i18n/index.js';
-import { useNewsletterArticles } from '@/services/articles/localStore.js';
+import { useNewsletterArticles } from '@/services/articles/apiStore.js';
 import { Empty } from '@/components/ui/Bits.jsx';
 import ArticleCard from './ArticleCard.jsx';
 export default function BlogIndex() {

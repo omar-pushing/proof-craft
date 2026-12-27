@@ -35,13 +35,25 @@ export default function Settings() {
     } catch { toast('Could not save to your account. Please try again.'); return; }
     updateUser(user.id, { name: f.name.trim(), email: f.email.trim(), profile: { university: f.university, faculty: f.faculty, year: f.year, status: f.status, heard: f.heard } }); toast('Saved');
   };
-  const exportAll = () => download('proofcraft-data.json', JSON.stringify({ account: { ...user, picture: undefined }, data: store.get() }, null, 2), 'application/json');
+  const exportAll = async () => {
+    try {
+      const created = await auth.requestExport();
+      const blob = await auth.downloadExport(created.id);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'proofcraft-export.json'; a.click();
+      URL.revokeObjectURL(url);
+      toast('Export downloaded');
+      return;
+    } catch { /* fall back to the full local export below */ }
+    download('proofcraft-data.json', JSON.stringify({ account: { ...user, picture: undefined }, data: store.get() }, null, 2), 'application/json');
+  };
   return (
     <>
       <PageHead title="Settings" desc="Your profile, your consents and your data. You are in control of all three." />
       <form className="panel form" onSubmit={saveProfile} key={user.updated}><h2>{t('Profile')}</h2>
         <div className="grid-2"><label>{t('Full name')}<input name="name" defaultValue={user.name} maxLength={60} required /><span className="err">{err.name && t(err.name)}</span></label>
-          <label>{t('Email')} <span className="opt">({t('optional')})</span><input name="email" type="email" defaultValue={user.email} readOnly={user.provider === 'google'} /><span className="err">{err.email && t(err.email)}</span></label>
+          <label>{t('Email')} <span className="opt">({t('optional')})</span><input name="email" type="email" defaultValue={user.email} readOnly={!!user.backend} /><span className="err">{err.email && t(err.email)}</span></label>
           <label>{t('University')}<input name="university" defaultValue={p.university || ''} maxLength={80} /></label><label>{t('Faculty or major')}<input name="faculty" defaultValue={p.faculty || ''} maxLength={80} /></label>
           <label>{t('Year')}<select name="year" defaultValue={p.year || ''}><option value="">{t('Choose')}</option>{YEARS.map((y) => <option key={y} value={y}>{t(y)}</option>)}</select></label>
           <label>{t('What describes you best?')}<select name="status" defaultValue={p.status || ''}><option value="">{t('Choose')}</option>{STATUS.map((y) => <option key={y} value={y}>{t(y)}</option>)}</select></label>

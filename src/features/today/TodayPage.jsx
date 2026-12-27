@@ -13,6 +13,7 @@ import { niceDate, todayISO } from '@/lib/dates.js';
 import { uid } from '@/lib/id.js';
 import { toIcs } from '@/lib/ics.js';
 import { download } from '@/lib/download.js';
+import { postEvent } from '@/services/events/api.js';
 
 const START = [['/app/study/exam', 'Prepare for an exam', 'Turn an exam date into short sessions.'], ['/app/study/lab', 'Make flashcards', 'Recall first, then rate yourself.'], ['/app/projects/workspaces', 'Start a group project', 'Invite classmates with a link.'], ['/app/career/evidence', 'Save your first evidence', 'The start of a CV built from real work.']];
 
@@ -28,7 +29,7 @@ export default function TodayPage() {
   const reminders = [...dueFollowUps(tracker, td).map((a) => ({ id: a.id + 'f', a, text: 'Follow up', date: a.followUp })), ...tracker.filter((a) => a.deadline && !TERMINAL.includes(a.stage) && a.stage !== 'Applied' && dl(a.deadline) >= 0 && dl(a.deadline) <= 7).map((a) => ({ id: a.id + 'd', a, text: 'Deadline', date: a.deadline }))];
   const exams = plans.filter((p) => dl(p.date) >= 0).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
   const add = (e) => { e.preventDefault(); const f = new FormData(e.target); store.set((s) => ({ tasks: [...s.tasks, { id: uid(), title: String(f.get('title')).trim(), course: String(f.get('course')).trim(), due: f.get('due') || '', done: false }] })); e.target.reset(); };
-  const finish = (id) => { store.set((s) => ({ tasks: s.tasks.map((x) => (x.id === id ? { ...x, done: true } : x)) })); award(store, 'done', 10); };
+  const finish = (id) => { store.set((s) => ({ tasks: s.tasks.map((x) => (x.id === id ? { ...x, done: true } : x)) })); award(store, 'done', 10); postEvent('task_completed', { sourceType: 'today' }); };
   const remove = (id) => store.set((s) => ({ tasks: s.tasks.filter((x) => x.id !== id) }));
   return (
     <>

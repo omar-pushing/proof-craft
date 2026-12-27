@@ -44,7 +44,7 @@ export default function AppRoutes() {
   // so public pages like the home page reflect signed-in state in any tab.
   useEffect(() => {
     let alive = true;
-    auth.getSession().then((me) => { if (alive && me?.user) syncBackendUser(me.user, me.permissions); }).catch((e) => { if (alive && e?.status === 401) signOut(); });
+    auth.getSession().then((me) => { if (alive && me?.user) { syncBackendUser(me.user, me.permissions); import('@/services/sync/dataSync.js').then((m) => m.pullAndMergeUserData()).catch(() => {}); } }).catch((e) => { if (alive && e?.status === 401) signOut(); });
     return () => { alive = false; };
   }, []);
   return (

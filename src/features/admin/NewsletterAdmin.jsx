@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Button from '@/components/ui/Button.jsx';
 import ProofIcon from '@/components/system/ProofIcon.jsx';
-import { removeNewsletterArticle, removeNewsletterCategory, saveNewsletterArticle, saveNewsletterCategory, useNewsletterArticles, useNewsletterCategories } from '@/services/articles/localStore.js';
+import { removeNewsletterArticle, removeNewsletterCategory, saveNewsletterArticle, saveNewsletterCategory, useNewsletterArticles, useNewsletterCategories } from '@/services/articles/apiStore.js';
 
 const INITIAL = { title: '', dek: '', categoryId: '', mins: 4, image: '', imageAlt: '', sectionTitle: '', body: '', quote: '' };
 const CATEGORY_INITIAL = { name: '', icon: 'evidence', tone: 'green' };

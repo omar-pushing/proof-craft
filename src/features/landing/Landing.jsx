@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Button from '@/components/ui/Button.jsx';
 import ProofIcon from '@/components/system/ProofIcon.jsx';
 import SectionHeading from '@/components/system/SectionHeading.jsx';
-import { useNewsletterArticles } from '@/services/articles/localStore.js';
+import { useNewsletterArticles } from '@/services/articles/apiStore.js';
 import ArticleCard from '@/features/blog/ArticleCard.jsx';
 import { Mocks } from './Mocks.jsx';
 import { useReveal } from './useReveal.js';

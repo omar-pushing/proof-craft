@@ -39,13 +39,13 @@ export default function SignIn() {
   // If the backend session cookie is already valid (e.g. new tab), sync the user and continue.
   useEffect(() => {
     let alive = true;
-    auth.getSession().then((me) => { if (alive && me?.user) { syncBackendUser(me.user, me.permissions); nav(next, { replace: true }); } }).catch(() => {});
+    auth.getSession().then((me) => { if (alive && me?.user) { syncBackendUser(me.user, me.permissions); import('@/services/sync/dataSync.js').then((m) => m.pullAndMergeUserData()).catch(() => {}); nav(next, { replace: true }); } }).catch(() => {});
     return () => { alive = false; };
   }, []);
 
   const done = () => nav(next, { replace: true });
   const finishSignedIn = async () => {
-    try { const me = await auth.getSession(); if (me?.user) syncBackendUser(me.user, me.permissions); } catch { /* backend cookie is set; local sync is best-effort */ }
+    try { const me = await auth.getSession(); if (me?.user) { syncBackendUser(me.user, me.permissions); const m = await import('@/services/sync/dataSync.js').catch(() => null); await m?.pullAndMergeUserData().catch(() => {}); } } catch { /* backend cookie is set; local sync is best-effort */ }
     done();
   };
   const switchTab = (value) => {
