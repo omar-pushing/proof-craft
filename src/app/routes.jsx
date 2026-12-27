@@ -1,9 +1,10 @@
-import { lazy } from 'react';
+import { lazy, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import PublicLayout from '@/components/layout/PublicLayout.jsx';
 import AppShell from '@/components/layout/AppShell.jsx';
 import Group from '@/components/layout/Group.jsx';
-import { useSession } from '@/state/session.js';
+import { syncBackendUser, useSession } from '@/state/session.js';
+import { auth } from '@/services/auth/index.js';
 
 const page = (loader, name = 'default') => lazy(() => loader().then((m) => ({ default: m[name] })));
 const Landing = page(() => import('@/features/landing/Landing.jsx'));
@@ -39,6 +40,13 @@ function RequireAuth({ children }) {
 }
 
 export default function AppRoutes() {
+  // Restore a backend-verified session (httpOnly cookie) into the local store on load,
+  // so public pages like the home page reflect signed-in state in any tab.
+  useEffect(() => {
+    let alive = true;
+    auth.getSession().then((me) => { if (alive && me?.user) syncBackendUser(me.user); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
   return (
     <Routes>
       <Route path="admin/:section?" element={<RequireAuth><Admin /></RequireAuth>} />

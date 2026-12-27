@@ -19,7 +19,7 @@ export default function Footer() {
         <div><h2 className="foot-h">{t('Learn')}</h2><Link to="/newsletter">{t('Newsletter')}</Link><Link to="/privacy">{t('Privacy Policy')}</Link><Link to="/terms">{t('Terms of Use')}</Link><Link to="/cookies">{t('Cookies and storage')}</Link><button className="foot-link" onClick={() => openFeedback('idea')}>{t('Send feedback')}</button></div>
         <div><h2 className="foot-h">{t('Account')}</h2><Link to="/sign-in?tab=signin">{t('Sign in')}</Link><Link to="/app/settings">{t('Settings')}</Link></div>
       </div>
-      <div className="container foot-bottom"><span>© 2026 ProofCraft</span><span>proofcraft.online</span></div>
+      <div className="container foot-bottom"><span>© 2026 ProofCraft</span><span>proofcraft.space</span></div>
     </footer>
   );
 }
