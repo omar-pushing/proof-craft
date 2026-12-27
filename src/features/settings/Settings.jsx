@@ -53,7 +53,7 @@ export default function Settings() {
       <PageHead title="Settings" desc="Your profile, your consents and your data. You are in control of all three." />
       <form className="panel form" onSubmit={saveProfile} key={user.updated}><h2>{t('Profile')}</h2>
         <div className="grid-2"><label>{t('Full name')}<input name="name" defaultValue={user.name} maxLength={60} required /><span className="err">{err.name && t(err.name)}</span></label>
-          <label>{t('Email')} <span className="opt">({t('optional')})</span><input name="email" type="email" defaultValue={user.email} readOnly={!!user.backend} /><span className="err">{err.email && t(err.email)}</span></label>
+          <label><span>{t('Email')} <span className="opt">({t('optional')})</span></span><input name="email" type="email" defaultValue={user.email} readOnly={!!user.backend} /><span className="err">{err.email && t(err.email)}</span></label>
           <label>{t('University')}<input name="university" defaultValue={p.university || ''} maxLength={80} /></label><label>{t('Faculty or major')}<input name="faculty" defaultValue={p.faculty || ''} maxLength={80} /></label>
           <label>{t('Year')}<select name="year" defaultValue={p.year || ''}><option value="">{t('Choose')}</option>{YEARS.map((y) => <option key={y} value={y}>{t(y)}</option>)}</select></label>
           <label>{t('What describes you best?')}<select name="status" defaultValue={p.status || ''}><option value="">{t('Choose')}</option>{STATUS.map((y) => <option key={y} value={y}>{t(y)}</option>)}</select></label>
