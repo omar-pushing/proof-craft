@@ -41,7 +41,7 @@ export default function Header() {
         <nav className="nav" aria-label={t('Main')}>{links}</nav>
         <div className="actions">
           {user && <NotificationCenter />}<Toggles />
-          {user ? <><Button to="/app/home" size="sm" className="hide-sm">{t('Home')}</Button><Button variant="secondary" size="sm" className="hide-sm" onClick={leave}>{t('Sign out')}</Button></>
+          {user ? <Button variant="secondary" size="sm" className="hide-sm" onClick={leave}>{t('Sign out')}</Button>
             : <><Link className="navlink hide-sm" to="/sign-in?tab=signin">{t('Sign in')}</Link><Button to="/sign-in" size="sm" className="hide-sm">{t('Create free account')}</Button></>}
           <button className="iconbtn burger" aria-expanded={open} aria-controls="drawer" aria-label={t('Menu')} onClick={() => setOpen(!open)}><Icon name={open ? 'x' : 'menu'} /></button>
         </div>
