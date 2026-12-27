@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import Button, { Arrow } from '@/components/ui/Button.jsx';
 import { Avatar, Empty } from '@/components/ui/Bits.jsx';
 import { SharedView, importShared } from '@/features/share/SharedView.jsx';
@@ -15,7 +15,7 @@ const COLS = [['todo', 'To do'], ['doing', 'Doing'], ['done', 'Done']];
 const TABS = [['board', 'Board'], ['shared', 'Shared'], ['talk', 'Discussion'], ['people', 'People'], ['activity', 'Activity']];
 
 export default function WorkspaceView() {
-  const { id } = useParams(); const { t, lang } = useT(); const user = useUser(); const store = useUserStore(); const ws = useWorkspace(id); const [tab, setTab] = useState('board');
+  const { id } = useParams(); const { t, lang } = useT(); const user = useUser(); const store = useUserStore(); const ws = useWorkspace(id); const nav = useNavigate(); const [tab, setTab] = useState('board');
   if (!ws) return <><Empty>This workspace was not found.</Empty><Button to="/app/projects/workspaces" variant="secondary">{t('Back to Workspaces')}</Button></>;
   const role = roleOf(ws, user.id);
   if (!role) return <><Empty>You are not a member of this workspace.</Empty><Button to="/app/projects/workspaces" variant="secondary">{t('Back to Workspaces')}</Button></>;
@@ -72,7 +72,8 @@ export default function WorkspaceView() {
           {owner && m.role !== 'owner' ? (<><select value={m.role} aria-label={`${t('Role')}: ${m.name}`} onChange={(e) => run(() => collab.setRole(id, user, m.id, e.target.value))}><option value="editor">{t('Editor')}</option><option value="viewer">{t('Viewer')}</option></select>
             <Button variant="ghost" size="sm" onClick={() => run(() => collab.removeMember(id, user, m.id))}>{t('Remove')}</Button></>) : <span className="status neutral">{t(m.role === 'owner' ? 'Owner' : m.role === 'editor' ? 'Editor' : 'Viewer')}</span>}</li>))}</ul>
         <p className="help">{t('Owner manages people. Editors change the board, shared items and discussion. Viewers read only.')}</p>
-        {!owner && <Button variant="secondary" size="sm" onClick={() => { run(() => collab.leave(id, user)); }}>{t('Leave workspace')}</Button>}</section>)}
+        {!owner && <Button variant="secondary" size="sm" onClick={() => { run(() => collab.leave(id, user)); }}>{t('Leave workspace')}</Button>}
+        {owner && <Button variant="ghost" size="sm" onClick={async () => { if (window.confirm(`${t('Delete this workspace for everyone?')} ${ws.name}`) && await run(() => collab.deleteWorkspace(id, user))) nav('/app/projects/workspaces'); }}>{t('Delete workspace')}</Button>}</section>)}
 
       {tab === 'activity' && (<section className="panel"><ul className="list">{ws.activity.map((a) => <li key={a.id} className="item"><div className="grow"><b>{a.by}</b> {a.text}</div><small className="muted">{when(a.at)}</small></li>)}</ul></section>)}
     </>

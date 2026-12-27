@@ -22,10 +22,17 @@ export default function Settings() {
   const { t, lang } = useT(); const store = useUserStore(), user = useUser(), nav = useNavigate(), mine = useMyFeedback(user.id);
   const [ask, setAsk] = useState(false), [err, setErr] = useState({}); const p = user.profile || {}, c = user.consent || {};
   useEffect(() => { if (!feedback.isLocal) feedback.listMine().catch(() => {}); }, []);
-  const saveProfile = (e) => {
+  const saveProfile = async (e) => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), er = {};
     if (f.name.trim().length < 2) er.name = 'Enter your name.'; if (f.email && !validEmail(f.email)) er.email = 'That email does not look right.';
     setErr(er); if (Object.keys(er).length) return;
+    const [firstName, ...rest] = f.name.trim().split(/\s+/);
+    try {
+      await auth.updateProfile({
+        firstName, lastName: rest.join(' ') || firstName, locale: lang,
+        profile: { university: f.university || null, faculty: f.faculty || null, year: f.year || null, status: f.status || null, heard: f.heard || null },
+      });
+    } catch { toast('Could not save to your account. Please try again.'); return; }
     updateUser(user.id, { name: f.name.trim(), email: f.email.trim(), profile: { university: f.university, faculty: f.faculty, year: f.year, status: f.status, heard: f.heard } }); toast('Saved');
   };
   const exportAll = () => download('proofcraft-data.json', JSON.stringify({ account: { ...user, picture: undefined }, data: store.get() }, null, 2), 'application/json');
@@ -41,8 +48,9 @@ export default function Settings() {
           <label>{t('How did you hear about us?')}<select name="heard" defaultValue={p.heard || ''}><option value="">{t('Choose')}</option>{HEARD.map((y) => <option key={y} value={y}>{t(y)}</option>)}</select></label></div>
         <Button type="submit">{t('Save')}</Button></form>
       <section className="panel"><h2>{t('Your consents')}</h2>
-        <label className="check"><input type="checkbox" checked={!!c.marketing} onChange={(e) => updateUser(user.id, { consent: { marketing: e.target.checked } })} /> {t('Send me occasional updates about ProofCraft and opportunities.')}</label>
+        <label className="check"><input type="checkbox" checked={!!c.marketing} onChange={async (e) => { const checked = e.target.checked; try { await auth.updateProfile({ marketing: checked }); updateUser(user.id, { consent: { marketing: checked } }); } catch { toast('Could not save that preference. Please try again.'); } }} /> {t('Send me occasional updates about ProofCraft and opportunities.')}</label>
         {APP.collectHardship && p.hardship && <div className="item"><div className="grow"><b>{t('Your answer about money and studies')}</b><small className="muted">{t(p.hardship === 'yes' ? 'Yes' : 'Not really')}</small></div><Button variant="secondary" size="sm" onClick={() => updateUser(user.id, { profile: { hardship: '' }, consent: { hardship: false } })}>{t('Withdraw and remove')}</Button></div>}
+        <div className="row"><Button variant="secondary" size="sm" onClick={() => { store.set({ onboarded: false }); toast('The getting-started guide will show on Today'); }}>{t('Show getting-started guide on Today')}</Button></div>
         <p className="help">{t('Accepted')} <Link to="/terms">{t('Terms of Use')}</Link> {t('and')} <Link to="/privacy">{t('Privacy Policy')}</Link> ({c.termsVersion || LEGAL.termsVersion}) · {new Date(c.at || user.created).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB')}</p></section>
       <section className="panel"><div className="row between"><h2>{t('Your feedback')}</h2><Button size="sm" onClick={() => openFeedback('idea')}>{t('Send feedback')}</Button></div>
         {mine.length === 0 ? <Empty>You have not sent feedback yet. Tell us what to improve.</Empty> : <ul className="list">{mine.slice(0, 8).map((x) => <li key={x.id} className="item top"><div className="grow"><b>{t(x.type)}</b><p className="pre">{x.message}</p></div><span className="status neutral">{t(x.status)}</span></li>)}</ul>}</section>

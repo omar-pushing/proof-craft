@@ -37,7 +37,7 @@ export default function StudyLab() {
   const addCard = (e) => { e.preventDefault(); const f = new FormData(e.target); store.set((s) => ({ cards: [...s.cards, { id: uid(), deckId: deck.id, q: String(f.get('q')).trim(), a: String(f.get('a')).trim(), due: td, n: 0, reps: 0 }] })); e.target.reset(); e.target.elements.q?.focus(); };
   const doImport = () => { const list = parseCards(paste); if (!list.length) return toast('No cards found. Use one "question;answer" per line.'); store.set((s) => ({ cards: [...s.cards, ...list.map((c) => ({ id: uid(), deckId: deck.id, ...c, due: td, n: 0, reps: 0 }))] })); setPaste(''); toast(`${list.length} cards imported`); };
   const addDeck = (e) => { e.preventDefault(); const name = newDeck.trim(); if (!name) return; const id = uid(); store.set((s) => ({ decks: [...s.decks, { id, name }], deckId: id })); setNewDeck(''); };
-  const delDeck = () => { if (decks.length < 2) return; store.set((s) => { const rest = s.decks.filter((d) => d.id !== deck.id); return { decks: rest, deckId: rest[0].id, cards: s.cards.filter((c) => c.deckId !== deck.id) }; }); };
+  const delDeck = () => { if (decks.length < 2) return; if (!window.confirm(`${t('Delete this deck and all its cards?')} ${deck.name} (${mine.length})`)) return; store.set((s) => { const rest = s.decks.filter((d) => d.id !== deck.id); return { decks: rest, deckId: rest[0].id, cards: s.cards.filter((c) => c.deckId !== deck.id) }; }); };
   const fc = forecast(mine, 7), maxF = Math.max(1, ...fc.map((x) => x.count)), ret = retention(log), reviewsToday = log.filter((x) => x.d === td).length;
   const list = mine.filter((c) => !find || `${c.q} ${c.a}`.toLowerCase().includes(find.toLowerCase()));
   return (

@@ -24,4 +24,5 @@ export const apiAuthDriver = {
   revokeSession: (body = {}) => request('/auth/sessions/revoke', { method: 'POST', body: JSON.stringify(body) }),
   verifySecondaryIdentifier: (body) => request('/auth/identifiers/verify', { method: 'POST', body: JSON.stringify(body) }),
   requestDeletion: () => request('/privacy/deletions', { method: 'POST' }),
+  updateProfile: (body) => request('/me', { method: 'PATCH', body: JSON.stringify(body) }),
 };

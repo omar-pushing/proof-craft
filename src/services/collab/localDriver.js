@@ -52,4 +52,5 @@ export const localDriver = {
   setRole: (id, user, memberId, role) => mutate(id, user, 'owner', (ws) => { const m = ws.members.find((x) => x.id === memberId); if (m && m.role !== 'owner') { m.role = role; return { log: `made ${m.name} ${role}` }; } return {}; }),
   removeMember: (id, user, memberId) => mutate(id, user, 'owner', (ws) => { const m = ws.members.find((x) => x.id === memberId); if (m && m.role !== 'owner') { ws.members = ws.members.filter((x) => x.id !== memberId); ws.tasks.forEach((t) => { if (t.assignee === memberId) t.assignee = null; }); return { log: `removed ${m.name}` }; } return {}; }),
   leave: (id, user) => mutate(id, user, 'member', (ws) => { if (roleOf(ws, user.id) !== 'owner') { ws.members = ws.members.filter((x) => x.id !== user.id); return { log: 'left the workspace' }; } return {}; }),
+  deleteWorkspace: (id, user) => { const m = clone(snapshot()); const ws = m[id]; if (!ws) throw new Error('not-found'); if (roleOf(ws, user.id) !== 'owner') throw new Error('forbidden'); delete m[id]; commit(m); return true; },
 };

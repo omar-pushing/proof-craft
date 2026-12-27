@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import Dialog from '@/components/ui/Dialog.jsx';
 import Button from '@/components/ui/Button.jsx';
 import { useT } from '@/i18n/index.js';
@@ -30,7 +31,7 @@ export default function ShareDialog({ open, onClose, payload }) {
           {navigator.share && <Button variant="secondary" size="sm" onClick={() => navigator.share({ title: payload.title, url: link }).catch(() => {})} disabled={!link}>{t('Send…')}</Button>}</div>
         <div><h3>{t('Share with a workspace')}</h3>
           {targets.length ? <div className="linkbox"><select value={wsId} onChange={(e) => setWsId(e.target.value)} aria-label={t('Workspace')}>{targets.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select><Button size="sm" onClick={post}>{t('Post to workspace')}</Button></div>
-            : <p className="help">{t('Create a workspace in Projects to share with your group.')}</p>}</div>
+            : <p className="help"><Link to="/app/projects/workspaces">{t('Create a workspace in Projects to share with your group.')}</Link></p>}</div>
       </div>
     </Dialog>
   );

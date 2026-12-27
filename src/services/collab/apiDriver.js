@@ -140,4 +140,8 @@ export const apiDriver = {
     await apiFetch(`/workspaces/${id}/leave`, { method: 'POST' });
     await refreshList();
   },
+  async deleteWorkspace(id) {
+    await apiFetch(`/workspaces/${id}`, { method: 'DELETE' });
+    await refreshList();
+  },
 };
