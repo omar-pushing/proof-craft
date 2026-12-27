@@ -22,7 +22,7 @@ export const isAdmin = (u) => !!u && (u.admin === true || APP.adminEmails.includ
 export const adminRole = (u) => (isAdmin(u) ? (u.adminRole || 'owner') : null);
 export const listUsers = () => readUsers();
 /** Bridge for backend-authenticated users (GET /me): upsert the server user into the local store and log in as them. */
-export function syncBackendUser(backendUser) {
+export function syncBackendUser(backendUser, permissions) {
   if (!backendUser?.id) return null;
   const users = readUsers(); const existing = users.find((u) => u.id === backendUser.id);
   const user = {
@@ -32,11 +32,11 @@ export function syncBackendUser(backendUser) {
     lastName: backendUser.lastName || existing?.lastName || '',
     name: backendUser.name || `${backendUser.firstName || ''} ${backendUser.lastName || ''}`.trim() || existing?.name || '',
     email: backendUser.email || existing?.email || '',
-    provider: existing?.provider || 'email',
+    provider: backendUser.provider || existing?.provider || 'email',
     picture: backendUser.picture || existing?.picture || '',
     sub: backendUser.sub || existing?.sub || '',
-    admin: backendUser.adminRole ? true : existing?.admin || false,
-    adminRole: backendUser.adminRole || existing?.adminRole || null,
+    admin: permissions ? !!permissions.isAdmin : backendUser.adminRole ? true : existing?.admin || false,
+    adminRole: backendUser.adminRole || (permissions ? null : existing?.adminRole || null),
     status: backendUser.status || existing?.status || 'active',
     profile: { ...(existing?.profile || {}), ...(backendUser.profile || {}) },
     verification: { email: false, ...(existing?.verification || {}), ...(backendUser.verification || {}) },

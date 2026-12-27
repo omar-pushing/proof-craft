@@ -13,6 +13,8 @@ const messages = {
   [AUTH_ERROR.EXPIRED_CODE]: 'That code has expired. Request a new one.',
   [AUTH_ERROR.RATE_LIMITED]: 'Please wait before requesting another code.',
   [AUTH_ERROR.ACCOUNT_NOT_FOUND]: 'We could not find an account with that email address.',
+  [AUTH_ERROR.NOT_FOUND]: 'We could not find an account with that email address.',
+  [AUTH_ERROR.FORBIDDEN]: 'This account cannot sign in right now. Contact support via the feedback form.',
   [AUTH_ERROR.UNVERIFIED_IDENTIFIER]: 'This email address has not been verified yet. Sign in with your verified method.',
   [AUTH_ERROR.GOOGLE_BLOCKED]: 'Google sign-in could not be completed. Try email instead.',
   [AUTH_ERROR.OFFLINE]: 'You appear to be offline. Reconnect and try again.',
@@ -37,13 +39,13 @@ export default function SignIn() {
   // If the backend session cookie is already valid (e.g. new tab), sync the user and continue.
   useEffect(() => {
     let alive = true;
-    auth.getSession().then((me) => { if (alive && me?.user) { syncBackendUser(me.user); nav(next, { replace: true }); } }).catch(() => {});
+    auth.getSession().then((me) => { if (alive && me?.user) { syncBackendUser(me.user, me.permissions); nav(next, { replace: true }); } }).catch(() => {});
     return () => { alive = false; };
   }, []);
 
   const done = () => nav(next, { replace: true });
   const finishSignedIn = async () => {
-    try { const me = await auth.getSession(); if (me?.user) syncBackendUser(me.user); } catch { /* backend cookie is set; local sync is best-effort */ }
+    try { const me = await auth.getSession(); if (me?.user) syncBackendUser(me.user, me.permissions); } catch { /* backend cookie is set; local sync is best-effort */ }
     done();
   };
   const switchTab = (value) => {

@@ -21,7 +21,7 @@ export default function ShareDialog({ open, onClose, payload }) {
   }, [open, payload, user.name]);
   useEffect(() => { if (open && !wsId && targets[0]) setWsId(targets[0].id); }, [open, targets, wsId]);
   const copy = async () => { const ok = await copyText(link); toast(ok ? 'Link copied' : 'Copy is blocked here. Select the link and copy it.'); if (ok) award(store, 'share', 10); };
-  const post = () => { collab.share(wsId, user, { kind: payload.kind, title: payload.title, data: sanitizeShare({ ...payload, by: user.name }) }); award(store, 'share', 10); toast('Shared to workspace'); onClose(); };
+  const post = async () => { try { await collab.share(wsId, user, { kind: payload.kind, title: payload.title, data: sanitizeShare({ ...payload, by: user.name }) }); award(store, 'share', 10); toast('Shared to workspace'); onClose(); } catch (error) { toast(error?.message || 'We could not share to that workspace.'); } };
   return (
     <Dialog open={open} onClose={onClose} title={t('Share')}>
       <div className="stack">

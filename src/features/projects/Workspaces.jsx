@@ -10,8 +10,8 @@ import { useT } from '@/i18n/index.js';
 
 export default function Workspaces() {
   const { t } = useT(); const user = useUser(); const store = useUserStore(); const nav = useNavigate(); const list = useMyWorkspaces(); const [err, setErr] = useState('');
-  const create = (e) => { e.preventDefault(); const f = new FormData(e.target); const id = collab.create({ name: String(f.get('name')).trim(), desc: String(f.get('desc')).trim(), owner: user }); award(store, 'team', 15); nav(`/app/projects/workspaces/${id}`); };
-  const join = (e) => { e.preventDefault(); const id = collab.join(String(new FormData(e.target).get('code')), user); if (id) { award(store, "team", 15); nav(`/app/projects/workspaces/${id}`); } else setErr('No workspace has that code.'); };
+  const create = async (e) => { e.preventDefault(); const f = new FormData(e.target); try { const id = await collab.create({ name: String(f.get('name')).trim(), desc: String(f.get('desc')).trim(), owner: user }); award(store, 'team', 15); nav(`/app/projects/workspaces/${id}`); } catch (error) { setErr(error.message || 'We could not create the workspace.'); } };
+  const join = async (e) => { e.preventDefault(); try { const id = await collab.join(String(new FormData(e.target).get('code')), user); if (id) { award(store, "team", 15); nav(`/app/projects/workspaces/${id}`); } else setErr('No workspace has that code.'); } catch (error) { setErr(error.message || 'No workspace has that code.'); } };
   return (
     <>
       <PageHead title="Workspaces" desc="A shared space for a group project: one board, shared notes and plans, and a discussion everyone sees." />

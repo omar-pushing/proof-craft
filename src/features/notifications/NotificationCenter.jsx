@@ -17,7 +17,28 @@ export default function NotificationCenter() {
     try { localStorage.setItem(key, JSON.stringify([...sent, next.id])); } catch { /* ignore */ }
   }, [nudges, prefs.browser, permission, today]);
   useEffect(() => { panel.current?.removeAttribute('open'); }, [location.pathname]);
-  const enable = async () => { if (typeof Notification === 'undefined') return; const value = await Notification.requestPermission(); setPermission(value); if (value === 'granted') store.set({ notificationPrefs: { ...prefs, browser: true } }); };
+  const enable = async () => {
+    if (typeof Notification === 'undefined') return;
+    const value = await Notification.requestPermission();
+    setPermission(value);
+    if (value !== 'granted') return;
+    store.set({ notificationPrefs: { ...prefs, browser: true } });
+    try {
+      const vapidKey = import.meta.env.VITE_VAPID_PUBLIC_KEY;
+      const api = import.meta.env.VITE_API_URL || '';
+      if (!vapidKey || !api || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
+      const reg = await navigator.serviceWorker.register('/sw.js');
+      const existing = await reg.pushManager.getSubscription();
+      const sub = existing || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(vapidKey.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)) });
+      const json = sub.toJSON();
+      await fetch(`${api}/notifications/push-subscriptions`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ endpoint: sub.endpoint, keys: json.keys, browserLabel: navigator.userAgent.slice(0, 80) }),
+      });
+    } catch { /* in-page reminders still work without a push subscription */ }
+  };
   const markAll = () => store.set({ nudgeSeen: { ...seen, ...Object.fromEntries(nudges.map((item) => [item.id, true])) } });
   return <details ref={panel} className="notification-center"><summary aria-label={t('Notifications')}><ProofIcon name="notification" size="sm" tone={unread ? 'yellow' : 'ink'} />{unread > 0 && <span>{unread}</span>}</summary><div className="notification-pop"><header><div><span className="ds-kicker">{t('Your next moves')}</span><h2>{t('Notifications')}</h2></div>{unread > 0 && <button onClick={markAll}>{t('Mark all read')}</button>}</header>
     {nudges.length ? <ul>{nudges.map((item) => <li key={item.id} className={`nudge-${item.tone}${seen[item.id] ? ' read' : ''}`}><Link to={item.to} onClick={() => store.set({ nudgeSeen: { ...seen, [item.id]: true } })}><span /><div><small>{t(item.title)}</small><b>{item.body}</b><em>{t(item.meta)}</em></div></Link></li>)}</ul> : <div className="notification-empty"><ProofIcon name="notification" tone="green" /><b>{t('Nothing needs attention right now')}</b><p>{t('ProofCraft will surface approaching tasks, exams, reviews and follow-ups here.')}</p></div>}

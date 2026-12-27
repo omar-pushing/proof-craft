@@ -3,7 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import PublicLayout from '@/components/layout/PublicLayout.jsx';
 import AppShell from '@/components/layout/AppShell.jsx';
 import Group from '@/components/layout/Group.jsx';
-import { syncBackendUser, useSession } from '@/state/session.js';
+import { signOut, syncBackendUser, useSession } from '@/state/session.js';
 import { auth } from '@/services/auth/index.js';
 
 const page = (loader, name = 'default') => lazy(() => loader().then((m) => ({ default: m[name] })));
@@ -44,7 +44,7 @@ export default function AppRoutes() {
   // so public pages like the home page reflect signed-in state in any tab.
   useEffect(() => {
     let alive = true;
-    auth.getSession().then((me) => { if (alive && me?.user) syncBackendUser(me.user); }).catch(() => {});
+    auth.getSession().then((me) => { if (alive && me?.user) syncBackendUser(me.user, me.permissions); }).catch((e) => { if (alive && e?.status === 401) signOut(); });
     return () => { alive = false; };
   }, []);
   return (

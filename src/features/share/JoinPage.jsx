@@ -9,8 +9,12 @@ import { useT } from '@/i18n/index.js';
 export default function JoinPage() {
   const { t } = useT(); const { code } = useParams(); const nav = useNavigate(); const [failed, setFailed] = useState(false);
   useEffect(() => {
-    const id = collab.join(code, getUser());
-    if (id) { award(currentStore(), 'team', 15); nav(`/app/projects/workspaces/${id}`, { replace: true }); } else setFailed(true);
+    let alive = true;
+    Promise.resolve()
+      .then(() => collab.join(code, getUser()))
+      .then((id) => { if (!alive) return; if (id) { award(currentStore(), 'team', 15); nav(`/app/projects/workspaces/${id}`, { replace: true }); } else setFailed(true); })
+      .catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; };
   }, [code, nav]);
   if (!failed) return <section className="container narrow"><p role="status">{t('Joining workspace…')}</p></section>;
   return (

@@ -622,6 +622,7 @@ export default {
   "That code has expired. Request a new one.": "انتهت صلاحية الرمز. اطلب رمزًا جديدًا.",
   "Please wait before requesting another code.": "انتظر قليلًا قبل طلب رمز آخر.",
   "We could not find an account with that email address.": "لم نجد حسابًا بهذا البريد الإلكتروني.",
+  "This account cannot sign in right now. Contact support via the feedback form.": "لا يمكن تسجيل الدخول إلى هذا الحساب الآن. تواصل مع الدعم عبر نموذج الملاحظات.",
   "This email address has not been verified yet. Sign in with your verified method.": "لم يتم توثيق هذا البريد الإلكتروني بعد. استخدم وسيلة الدخول الموثقة.",
   "Complete your profile": "أكمل بياناتك",
   "A few details, then your toolkit is ready": "بضع تفاصيل وتصبح أدواتك جاهزة",

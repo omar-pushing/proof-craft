@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PageHead from '@/components/ui/PageHead.jsx';
 import Button from '@/components/ui/Button.jsx';
@@ -9,7 +9,8 @@ import { APP } from '@/config/app.js';
 import { LEGAL } from '@/config/legal.js';
 import { useUserStore } from '@/state/userData.js';
 import { deleteAccount, isAdmin, updateUser, useUser } from '@/state/session.js';
-import { useMyFeedback } from '@/services/feedback/index.js';
+import { feedback, useMyFeedback } from '@/services/feedback/index.js';
+import { auth } from '@/services/auth/index.js';
 import { openFeedback } from '@/state/ui.js';
 import { validEmail } from '@/lib/email.js';
 import { download } from '@/lib/download.js';
@@ -20,6 +21,7 @@ import { Link } from 'react-router-dom';
 export default function Settings() {
   const { t, lang } = useT(); const store = useUserStore(), user = useUser(), nav = useNavigate(), mine = useMyFeedback(user.id);
   const [ask, setAsk] = useState(false), [err, setErr] = useState({}); const p = user.profile || {}, c = user.consent || {};
+  useEffect(() => { if (!feedback.isLocal) feedback.listMine().catch(() => {}); }, []);
   const saveProfile = (e) => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), er = {};
     if (f.name.trim().length < 2) er.name = 'Enter your name.'; if (f.email && !validEmail(f.email)) er.email = 'That email does not look right.';
@@ -47,7 +49,7 @@ export default function Settings() {
       {(isAdmin(user) || APP.previewAdmin) && <section className="panel"><h2>Admin</h2>{isAdmin(user) ? <Button to="/admin" variant="secondary">{t('Open admin inbox')}</Button> : <><p className="help">{t('Preview builds can switch admin tools on for testing. Production decides admins on the server.')}</p><Button variant="secondary" onClick={() => updateUser(user.id, { admin: true })}>{t('Enable admin tools (preview only)')}</Button></>}</section>}
       <section className="panel"><h2>{t('Export your data')}</h2><p className="help">{t('Downloads your account details and everything you saved as one JSON file.')}</p><Button variant="secondary" onClick={exportAll}>{t('Download my data')}</Button></section>
       <section className="panel"><h2>{t('Delete your account')}</h2><p className="help">{t('Removes your account and everything saved in it, then signs you out. Content you posted in shared workspaces stays visible to those members until they remove it.')}</p><Button variant="secondary" onClick={() => setAsk(true)}>{t('Delete my account')}</Button></section>
-      <Dialog open={ask} onClose={() => setAsk(false)} title={t('Delete your account?')}><p>{t('This cannot be undone.')}</p><div className="row"><Button onClick={() => { deleteAccount(user.id); toast('Your account was deleted.'); nav('/'); }}>{t('Yes, delete')}</Button><Button variant="secondary" onClick={() => setAsk(false)}>{t('Cancel')}</Button></div></Dialog>
+      <Dialog open={ask} onClose={() => setAsk(false)} title={t('Delete your account?')}><p>{t('This cannot be undone.')}</p><div className="row"><Button onClick={async () => { try { await auth.requestDeletion(); } catch { toast('We could not send the deletion request. Please try again.'); return; } try { await auth.signOut(); } catch { /* deletion already revoked server sessions */ } deleteAccount(user.id); toast('Account deletion requested. You have been signed out.'); nav('/'); }}>{t('Yes, delete')}</Button><Button variant="secondary" onClick={() => setAsk(false)}>{t('Cancel')}</Button></div></Dialog>
     </>
   );
 }

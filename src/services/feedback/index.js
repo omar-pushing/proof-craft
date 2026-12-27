@@ -6,5 +6,5 @@ export const feedback = import.meta.env.VITE_COLLAB_DRIVER === 'api' ? apiFeedba
 export const useAllFeedback = () => useSyncExternalStore(feedback.subscribe, feedback.snapshot);
 export const useMyFeedback = (userId) => {
   const all = useAllFeedback();
-  return useMemo(() => all.filter((x) => !x.userId || x.userId === userId), [all, userId]);
+  return useMemo(() => all.filter((x) => x.userId === userId), [all, userId]);
 };

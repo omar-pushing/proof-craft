@@ -48,6 +48,7 @@ export const localDriver = {
   removeTask: (id, user, taskId) => mutate(id, user, 'edit', (ws) => { ws.tasks = ws.tasks.filter((x) => x.id !== taskId); return {}; }),
   comment: (id, user, text) => mutate(id, user, 'edit', (ws) => { ws.comments.push({ id: uid(), by: user.id, name: user.name, at: Date.now(), text: text.slice(0, 600) }); return {}; }),
   share: (id, user, item) => mutate(id, user, 'edit', (ws) => { ws.shared.unshift({ id: uid(), at: Date.now(), by: user.name, ...item }); return { log: `shared “${String(item.title).slice(0, 50)}”` }; }),
+  createInvite: (id, user) => mutate(id, user, 'owner', (ws) => { ws.code = code(); return { value: ws.code, log: 'created an invite code' }; }),
   setRole: (id, user, memberId, role) => mutate(id, user, 'owner', (ws) => { const m = ws.members.find((x) => x.id === memberId); if (m && m.role !== 'owner') { m.role = role; return { log: `made ${m.name} ${role}` }; } return {}; }),
   removeMember: (id, user, memberId) => mutate(id, user, 'owner', (ws) => { const m = ws.members.find((x) => x.id === memberId); if (m && m.role !== 'owner') { ws.members = ws.members.filter((x) => x.id !== memberId); ws.tasks.forEach((t) => { if (t.assignee === memberId) t.assignee = null; }); return { log: `removed ${m.name}` }; } return {}; }),
   leave: (id, user) => mutate(id, user, 'member', (ws) => { if (roleOf(ws, user.id) !== 'owner') { ws.members = ws.members.filter((x) => x.id !== user.id); return { log: 'left the workspace' }; } return {}; }),

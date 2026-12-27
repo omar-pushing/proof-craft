@@ -17,9 +17,16 @@ export default function FeedbackDialog() {
   const { t, lang } = useT(); const open = useStore(ui, (s) => s.feedbackOpen), initial = useStore(ui, (s) => s.feedbackType); const user = useUser(), loc = useLocation(), theme = useStore(prefs, (s) => s.theme);
   const [type, setType] = useState('idea'), [message, setMessage] = useState(''), [rating, setRating] = useState(0), [ok, setOk] = useState(false), [contact, setContact] = useState(''), [err, setErr] = useState('');
   useEffect(() => { if (open) { setType(initial); setErr(''); } }, [open, initial]);
-  const send = (e) => {
+  const send = async (e) => {
     e.preventDefault(); if (message.trim().length < 5) return setErr('Please write a little more so we can act on it.');
-    feedback.submit({ type, message, rating, userId: user?.id, name: user?.name, contact: user ? user.email : contact, canContact: ok, context: { path: loc.pathname, lang, theme, app: APP.version, ua: navigator.userAgent.slice(0, 90) } });
+    const ua = navigator.userAgent;
+    const browserFamily = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Other';
+    try {
+      await feedback.submit({ type, message, rating: rating || null, userId: user?.id, name: user?.name, contact: user ? user.email : contact, canContact: ok, context: { route: loc.pathname, locale: lang, appVersion: APP.version, browserFamily } });
+    } catch {
+      setErr('We could not send your feedback right now. Please try again in a moment.');
+      return;
+    }
     toast('Thank you. Your feedback reached the team.'); setMessage(''); setRating(0); setOk(false); closeFeedback();
   };
   return (

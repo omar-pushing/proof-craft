@@ -27,6 +27,8 @@ async function refreshList() {
       const detail = await apiFetch(`/workspaces/${w.id}`);
       next[w.id] = {
         ...detail.workspace,
+        desc: detail.workspace.description || '',
+        code: cache[w.id]?.code || detail.workspace.code || '',
         created: new Date(detail.workspace.created_at).getTime(),
         members: detail.members.map((m) => ({
           id: m.id,
@@ -54,7 +56,15 @@ async function refreshList() {
           by: a.actor_name,
           text: a.text,
         })),
-        shared: [],
+        shared: (detail.shared || []).map((s) => ({
+          id: s.id,
+          kind: s.kind,
+          title: s.title,
+          text: s.text || '',
+          data: s.data || undefined,
+          by: `${s.first_name || ''} ${s.last_name || ''}`.trim(),
+          at: new Date(s.created_at).getTime(),
+        })),
       };
     }
     cache = next;
@@ -106,8 +116,17 @@ export const apiDriver = {
     await apiFetch(`/workspaces/${id}/comments`, { method: 'POST', body: JSON.stringify({ text }) });
     await refreshList();
   },
-  async share() {
+  async share(id, _user, item) {
+    await apiFetch(`/workspaces/${id}/shared`, {
+      method: 'POST',
+      body: JSON.stringify({ kind: item.kind || 'note', title: item.title, text: item.text || '', data: item.data || null }),
+    });
     await refreshList();
+  },
+  async createInvite(id) {
+    const res = await apiFetch(`/workspaces/${id}/invites`, { method: 'POST' });
+    if (cache[id]) { cache[id] = { ...cache[id], code: res.code }; emit(); }
+    return res.code;
   },
   async setRole(id, _user, memberId, role) {
     await apiFetch(`/workspaces/${id}/members/${memberId}`, { method: 'PATCH', body: JSON.stringify({ role }) });

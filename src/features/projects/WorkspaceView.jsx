@@ -20,21 +20,24 @@ export default function WorkspaceView() {
   const role = roleOf(ws, user.id);
   if (!role) return <><Empty>You are not a member of this workspace.</Empty><Button to="/app/projects/workspaces" variant="secondary">{t('Back to Workspaces')}</Button></>;
   const edit = canEdit(role), owner = role === 'owner';
-  const run = (fn) => { try { fn(); } catch { toast('You do not have permission to do that.'); } };
-  const link = `${location.origin}/join/${ws.code}`;
+  const run = async (fn) => { try { await fn(); return true; } catch (error) { toast(error?.message || 'You do not have permission to do that.'); return false; } };
+  const [inviteCode, setInviteCode] = useState('');
+  const shownCode = inviteCode || ws.code || '';
+  const link = `${location.origin}/join/${shownCode}`;
   const when = (at) => new Date(at).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
   const nameOf = (uid) => ws.members.find((m) => m.id === uid)?.name;
-  const addTask = (e) => { e.preventDefault(); const f = new FormData(e.target); run(() => collab.addTask(id, user, { title: String(f.get('title')).trim(), assignee: f.get('assignee'), due: f.get('due') })); e.target.reset(); };
-  const move = (task, status) => { run(() => collab.moveTask(id, user, task.id, status)); if (status === 'done') award(store, 'done', 10); };
-  const note = (e) => { e.preventDefault(); const f = new FormData(e.target); run(() => collab.share(id, user, { kind: 'note', title: String(f.get('title')).trim(), text: String(f.get('text')).trim() })); e.target.reset(); };
-  const talk = (e) => { e.preventDefault(); const f = new FormData(e.target); run(() => collab.comment(id, user, String(f.get('text')))); e.target.reset(); };
+  const addTask = async (e) => { e.preventDefault(); const f = new FormData(e.target); if (await run(() => collab.addTask(id, user, { title: String(f.get('title')).trim(), assignee: f.get('assignee'), due: f.get('due') }))) e.target.reset(); };
+  const move = async (task, status) => { if (await run(() => collab.moveTask(id, user, task.id, status)) && status === 'done') award(store, 'done', 10); };
+  const note = async (e) => { e.preventDefault(); const f = new FormData(e.target); if (await run(() => collab.share(id, user, { kind: 'note', title: String(f.get('title')).trim(), text: String(f.get('text')).trim() }))) e.target.reset(); };
+  const talk = async (e) => { e.preventDefault(); const f = new FormData(e.target); if (await run(() => collab.comment(id, user, String(f.get('text'))))) e.target.reset(); };
   return (
     <>
       <header className="page-head"><div><Link to="/app/projects/workspaces" className="back"><span className="arr back">←</span> {t('Workspaces')}</Link><h1>{ws.name}</h1>{ws.desc && <p className="lede">{ws.desc}</p>}</div>
         <div className="row"><span className="avatars">{ws.members.slice(0, 5).map((m) => <Avatar key={m.id} name={m.name} />)}</span></div></header>
       <section className="panel invite"><div className="grow"><b>{t('Invite classmates')}</b><p className="help">{t('Anyone who joins with this code can edit. You can change roles in People.')}</p></div>
-        <code className="code" aria-label={t('Invite code')}>{ws.code}</code>
-        <Button size="sm" onClick={async () => toast((await copyText(link)) ? 'Invite link copied' : 'Copy is blocked here. Share the code instead.')}>{t('Copy invite link')}</Button></section>
+        <code className="code" aria-label={t('Invite code')}>{shownCode || '—'}</code>
+        {owner && !shownCode && <Button size="sm" variant="secondary" onClick={async () => { const generated = await collab.createInvite?.(id, user); if (generated) { setInviteCode(generated); toast('Invite code created'); } }}>{t('Generate invite code')}</Button>}
+        <Button size="sm" disabled={!shownCode} onClick={async () => toast((await copyText(link)) ? 'Invite link copied' : 'Copy is blocked here. Share the code instead.')}>{t('Copy invite link')}</Button></section>
       <div className="tabs" role="tablist" aria-label={ws.name}>{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={`tab${tab === k ? ' active' : ''}`} onClick={() => setTab(k)}>{t(l)}</button>)}</div>
 
       {tab === 'board' && (<>
